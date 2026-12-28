@@ -47,7 +47,44 @@ async function loadStats(g){
  }catch(error){g.realStats=[];el.innerHTML="<div class=\"status\">Statistiken gerade nicht abrufbar. Es werden keine Werte erfunden.</div>";}
 }
 function open(g){chosen=g;$("home").classList.add("hidden");$("detail").classList.remove("hidden");window.scrollTo(0,0);$("league").textContent=g.league;$("names").textContent=g.home+" – "+g.away;$("score").textContent=g.state==="up"?"– : –":(g.hs??0)+" : "+(g.as??0);$("kickoff").textContent=g.state==="live"?"LIVE · "+(g.minute||"Spiel läuft"):"Anstoß: "+fmt(g.date);$("result").classList.add("hidden");$("result").innerHTML="";const names=["Spielstand & Spielphase","Aktuelle Teamform","Heim-/Auswärtsvorteil","Bisherige Tore","Angriff & Abwehr","Nächstes Tor","Möglicher Torschütze","Siegchance Heim","Siegchance Auswärts","Voraussichtlicher Endstand"];const desc=["Live-Stand und Spielminute.","Letzte Ergebnisse, soweit vorhanden.","Heimspiel oder Auswärtsspiel.","Tore und Spielverlauf.","Statistiken, sofern verfügbar.","Einschätzung anhand der verfügbaren Daten.","Nur bei konkreten Spielerinformationen.","Orientierung, keine Garantie.","Orientierung, keine Garantie.","Grobe Schätzung statt sicherer Vorhersage."];$("tiles").innerHTML=names.map((n,i)=>'<div class="tile"><b>'+(i+1)+". "+n+'</b><small>'+desc[i]+'</small></div>').join("");loadStats(g)}
-function analyse(){if(!chosen)return;const g=chosen,live=g.state==="live",hForm=(g.formH.match(/W/g)||[]).length,aForm=(g.formA.match(/W/g)||[]).length,home=50+(hForm-aForm)*3+(g.hs!=null&&g.as!=null?(Number(g.hs)-Number(g.as))*5:0),away=50-home+Math.max(0,home-50)*0.15;let hp=Math.max(15,Math.min(70,Math.round(home))),ap=Math.max(15,Math.min(70,Math.round(away))),dp=100-hp-ap;if(dp<10){hp-=5;ap-=5;dp=10}let lead=Number(g.hs||0)-Number(g.as||0),next=lead>0?g.away:lead<0?g.home:"Keines klar bevorzugt";let scorer="Nicht verfügbar – keine bestätigten Aufstellungs-/Spielerdaten.";let final=live?(Number(g.hs||0)+ (lead>=0?1:0))+" : "+(Number(g.as||0)+(lead<0?1:0)):"Vor Anpfiff nicht seriös bestimmbar";$("result").classList.remove("hidden");$("result").innerHTML='<div class="result"><b>Analyse für '+esc(g.home)+" – "+esc(g.away)+'</b><p>Nächstes Tor: <b>'+(live?esc(next):"Vor Anpfiff offen")+'</b></p><p>Möglicher Torschütze: '+scorer+'</p><div class="prob"><div><strong>'+hp+'%</strong><small>Heimsieg</small></div><div><strong>'+dp+'%</strong><small>Unentschieden</small></div><div><strong>'+ap+'%</strong><small>Auswärtssieg</small></div></div><p>Geschätzter Endstand: <b>'+final+'</b></p><small>Orientierungswerte aus Spielstand und zuletzt verfügbaren Teamform-Angaben; keine KI-Prognose und keine Wett-Empfehlung.</small></div>';$("result").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function analyse(){
+ if(!chosen)return;
+ const g=chosen,live=g.state==="live",stats=g.realStats||[];
+ const findStat=(team,terms)=>{
+  const row=stats.find(x=>x.team===team&&terms.some(t=>String(x.name).toLowerCase().includes(t)));
+  if(!row)return null;
+  const n=Number(String(row.value).replace("%","").replace(",",".").match(/-?\d+(?:\.\d+)?/)?.[0]);
+  return Number.isFinite(n)?n:null;
+ };
+ const metric=(team)=>({
+  shots:findStat(team,["shots","schüsse"]),
+  on:findStat(team,["on target","aufs tor","shots on"]),
+  possession:findStat(team,["possession","ballbesitz"]),
+  corners:findStat(team,["corners","ecken"])
+ });
+ const h=metric(g.home),a=metric(g.away);
+ const score=x=>(x.on??0)*3+(x.shots??0)+(x.corners??0)*0.7+(x.possession??50)*0.06;
+ const hs=score(h),as=score(a),hasSignals=[h.on,h.shots,h.corners,a.on,a.shots,a.corners].some(v=>v!==null);
+ let nextText="Nicht seriös bestimmbar – es fehlen aussagekräftige Live-Statistiken.";
+ let oddsText="";
+ if(live&&hasSignals){
+  const total=hs+as;
+  if(total>0){
+   const hp=Math.round(hs/total*100),ap=100-hp;
+   nextText=hp===ap?"Beide Teams ähnlich wahrscheinlich":(hp>ap?g.home:g.away);
+   oddsText="Grobe Datengewichtung: "+g.home+" "+hp+"% · "+g.away+" "+ap+"%.";
+  }
+ }
+ const formH=(g.formH.match(/W/g)||[]).length,formA=(g.formA.match(/W/g)||[]).length;
+ let home=50+(formH-formA)*3+(g.hs!=null&&g.as!=null?(Number(g.hs)-Number(g.as))*5:0);
+ let hp=Math.max(15,Math.min(70,Math.round(home))),ap=Math.max(15,Math.min(70,100-hp-25)),dp=100-hp-ap;
+ const lead=Number(g.hs||0)-Number(g.as||0);
+ const scorer="Nicht verfügbar – keine bestätigten Torschützen-Daten.";
+ const final=live?"Keine verlässliche Endstand-Prognose":"Vor Anpfiff nicht seriös bestimmbar";
+ $("result").classList.remove("hidden");
+ $("result").innerHTML='<div class="result"><b>Analyse für '+esc(g.home)+" – "+esc(g.away)+'</b><p>Nächstes Tor – Tendenz: <b>'+esc(live?nextText:"Vor Anpfiff offen")+'</b></p><p>'+esc(oddsText)+'</p><p>Möglicher Torschütze: '+scorer+'</p><div class="prob"><div><strong>'+hp+'%</strong><small>Heimsieg*</small></div><div><strong>'+dp+'%</strong><small>Remis*</small></div><div><strong>'+ap+'%</strong><small>Auswärtssieg*</small></div></div><p>Endstand: <b>'+final+'</b></p><small>*Grobe Orientierung aus Teamform und aktuellem Spielstand, keine trainierte KI. Die Next-Tor-Tendenz nutzt verfügbare Schüsse, Schüsse aufs Tor, Ecken und Ballbesitz. Fehlende Werte werden nicht ersetzt.</small></div>';
+ $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
 $("today").addEventListener("click",()=>setMode("today"));$("live").addEventListener("click",()=>setMode("live"));$("soon").addEventListener("click",()=>setMode("soon"));$("retry").addEventListener("click",load);$("back").addEventListener("click",()=>{$("detail").classList.add("hidden");$("home").classList.remove("hidden");window.scrollTo(0,0)});$("analyze").addEventListener("click",analyse);load();setInterval(load,120000);
 })();
 </script></body></html>
