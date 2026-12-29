@@ -126,10 +126,22 @@ async function load(){
  // Independent public fallback for German league fixtures (no API key).
  if(!collected.length){
   const openLiga=[["bl1","Bundesliga","Deutschland"],["bl2","2. Bundesliga","Deutschland"],["bl3","3. Liga","Deutschland"]];
-  const backup=await Promise.all(openLiga.map(async l=>{try{const year=now.getFullYear();const rows=await fetchJson("https://api.openligadb.de/getmatchdata/"+l[0]+"/"+year,5000);success++;return rows.map(m=>{const date=new Date(m.matchDateTime);if(!Number.isFinite(date.getTime()))return null;const done=!!m.matchIsFinished,score=m.matchResults?.find(x=>x.resultTypeID===2)||m.matchResults?.[0];return{id:"oldb-"+m.matchID,home:m.team1?.teamName,away:m.team2?.teamName,hs:score?.pointsTeam1,as:score?.pointsTeam2,league:l[1],country:l[2],code:l[0],date,state:done?"done":date<=new Date()?"live":"up",minute:"",source:"OpenLigaDB"}}).filter(x=>x&&x.home&&x.away&&!((x.state==="done")||x.date.getTime()<Date.now()-3*3600000))}catch(e){errors++;return []}}));
+  const backup=await Promise.all(openLiga.map(async l=>{try{const year=now.getFullYear();const rows=await fetchJson("https://api.openligadb.de/getmatchdata/"+l[0]+"/"+year,5000);success++;return rows.map(m=>{const date=new Date(m.matchDateTime);if(!Number.isFinite(date.getTime()))return null;const done=!!m.matchIsFinished,score=m.matchResults?.find(x=>x.resultTypeID===2)||m.matchResults?.[0];return{id:"oldb-"+m.matchID,home:m.team1?.teamName,away:m.team2?.teamName,hs:score?.pointsTeam1,as:score?.pointsTeam2,league:l[1],country:l[2],code:l[0],date,state:done?"done":date>new Date()?"up":"unknown",minute:"",source:"OpenLigaDB"}}).filter(x=>x&&x.home&&x.away&&!((x.state==="done")||x.date.getTime()<Date.now()-3*3600000))}catch(e){errors++;return []}}));
   collected=backup.flat();
  }
- const seen=new Set();games=collected.filter(g=>{const k=String(g.id);if(seen.has(k))return false;seen.add(k);return (g.state==="live"||g.state==="up")&&g.date.getTime()>=startOfDay(now).getTime()-3*3600000}).sort((a,b)=>a.date-b.date);
+ // Deduplicate across providers: some feeds assign different IDs to the same fixture.
+ const normalizeTeam=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const best=new Map();
+ for(const g of collected){
+  if(!(g.state==="live"||g.state==="up")||g.date.getTime()<startOfDay(now).getTime()-3*3600000)continue;
+  const day=g.date.getFullYear()+"-"+g.date.getMonth()+"-"+g.date.getDate();
+  const teams=[normalizeTeam(g.home),normalizeTeam(g.away)].sort().join("|");
+  const key=teams+"|"+day;
+  const old=best.get(key);
+  const score=x=>(x.state==="live"?100:0)+(x.hs!==undefined&&x.as!==undefined?10:0)+(x.minute?2:0)+(x.source==="ESPN"?1:0);
+  if(!old||score(g)>score(old))best.set(key,g);
+ }
+ games=Array.from(best.values()).sort((a,b)=>a.date-b.date);
  $("status").textContent=games.length?games.length+" Begegnungen gefunden · zuletzt aktualisiert "+time(new Date())+" · "+success+" Quellenabfragen erfolgreich"+(errors?" · "+errors+" Abfragen fehlgeschlagen":""):"Keine Spiele empfangen. Erfolgreiche Abfragen: "+success+" · Fehlgeschlagen: "+errors+". Prüfe die Internetverbindung oder versuche es später erneut.";
  if(!games.length)$("status").classList.add("error");render();$("refresh").textContent="↻ Aktualisieren";busy=false
 }
