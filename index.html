@@ -115,12 +115,12 @@ async function load(){
  // Global scoreboard is queried in addition to the selected league feeds.
  {
   const days=Array.from({length:8},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+i));
-  const broad=await Promise.all(days.map(async d=>{try{const u='https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates='+key(d)+'&limit=500';const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();success++;return (j.events||[]).map(e=>{const nm=e.league?.name||e.season?.name||'International';const lg=leagues.find(x=>x[0]===e.league?.slug)||['all',nm,'International'];return parse(e,lg)}).filter(Boolean)}catch(e){errors++;return []}}));
+  const broad=await Promise.all(days.map(async d=>{try{const u='https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates='+key(d)+'&limit=500';const j=await fetchJson(u);success++;return (j.events||[]).map(e=>{const nm=e.league?.name||e.season?.name||'International';const lg=leagues.find(x=>x[0]===e.league?.slug)||['all',nm,'International'];return parse(e,lg)}).filter(Boolean)}catch(e){errors++;return []}}));
   collected=collected.concat(broad.flat());
  }
  if(!collected.length){
   const days=Array.from({length:8},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+i));
-  const fallback=await Promise.all(days.map(async d=>{try{const u="https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates="+key(d)+"&limit=500";const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();success++;return (j.events||[]).map(e=>{const league=leagues.find(x=>x[0]===e.league?.slug)||["all",e.league?.name||"International","International"];return parse(e,league)}).filter(Boolean)}catch(e){errors++;return []}}));
+  const fallback=await Promise.all(days.map(async d=>{try{const u="https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates="+key(d)+"&limit=500";const j=await fetchJson(u);success++;return (j.events||[]).map(e=>{const league=leagues.find(x=>x[0]===e.league?.slug)||["all",e.league?.name||"International","International"];return parse(e,league)}).filter(Boolean)}catch(e){errors++;return []}}));
   collected=fallback.flat();
  }
  // Independent public fallback for German league fixtures (no API key).
