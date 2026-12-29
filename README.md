@@ -17,9 +17,26 @@ The existing `index.html` provides:
 
 The current prototype reads scoreboard and match-summary data from ESPN's public site API. Coverage and availability can vary by competition; this is not a guaranteed commercial live-data feed. Missing statistics are shown as unavailable rather than fabricated.
 
-## Prediction roadmap
+A no-key alternative worth evaluating is [SportScore](https://sportscore.com/developers/): it documents CORS-enabled JSON endpoints for live/recent matches, match details, standings and top scorers. Its free use requires a visible "Powered by SportScore" attribution and its matches widget is not a complete future-fixture catalogue. Keep ESPN as the current fixture source until coverage and field mapping have been tested end-to-end.
 
-The next prediction layer should be built on verified match data, not language-model guesses:
+## Prediction engine foundation
+
+`prediction-engine.js` contains pure, testable Poisson probability primitives:
+
+- Probability of at least N goals.
+- Split of next-goal probability between teams, conditional on another goal.
+- Distribution of remaining goals and final-total thresholds.
+- Strict input validation; missing or zero-rate next-goal inputs return unavailable.
+
+These functions are **not yet connected to live dashboard predictions**. They require calibrated expected-goal rates from a validated model. Do not feed guessed rates into them or present the outputs as model predictions until historical backtesting and calibration are complete.
+
+Run the unit tests with Node.js 20 or newer:
+
+```bash
+npm test
+```
+
+## Prediction roadmap
 
 1. Pre-match goal probabilities (0.5+, 1.5+, 2.5+, 3.5+, 4.5+).
 2. Live next-goal probabilities, updated after goals, cards, substitutions and statistical changes.
