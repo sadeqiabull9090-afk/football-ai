@@ -53,6 +53,12 @@ const startOfDay=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const key=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const time=d=>new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"}).format(d);
+async function fetchJson(url,ms=6500){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+ try{const response=await fetch(url,{cache:"no-store",signal:controller.signal,mode:"cors"});if(!response.ok)throw Error("HTTP "+response.status);return await response.json()}
+ finally{clearTimeout(timer)}
+}
+
 function parseSportScore(m){
  const home=m.home_team||m.homeTeam||m.home||m.team_home||{},away=m.away_team||m.awayTeam||m.away||m.team_away||{};
  const name=x=>typeof x==="string"?x:(x&&typeof x==="object"?(x.name||x.display_name||x.title||""):"");
@@ -101,11 +107,11 @@ async function load(){
  if(busy)return;busy=true;$("refresh").textContent="Lädt …";$("status").className="notice";$("status").textContent="Mehrere Spielquellen werden abgefragt …";
  const now=new Date(),from=key(now),to=key(new Date(now.getFullYear(),now.getMonth(),now.getDate()+7));let errors=0,success=0;
  const batches=await Promise.all(leagues.map(async l=>{
-  try{const u="https://site.api.espn.com/apis/site/v2/sports/soccer/"+l[0]+"/scoreboard?dates="+from+"&limit=500";const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();success++;return (j.events||[]).map(e=>parse(e,l)).filter(Boolean)}
+  try{const u="https://site.api.espn.com/apis/site/v2/sports/soccer/"+l[0]+"/scoreboard?dates="+from+"&limit=500";const j=await fetchJson(u);success++;return (j.events||[]).map(e=>parse(e,l)).filter(Boolean)}
   catch(e){errors++;return []}
  }));
  let collected=batches.flat();
- try{const sr=await fetch("https://sportscore.com/api/widget/matches/?sport=football&limit=50",{cache:"no-store"});if(sr.ok){const sj=await sr.json();const rows=Array.isArray(sj)?sj:(Array.isArray(sj.matches)?sj.matches:Array.isArray(sj.data?.matches)?sj.data.matches:Array.isArray(sj.data)?sj.data:[]);collected=collected.concat(rows.map(parseSportScore).filter(Boolean));success++}else errors++}catch(e){errors++}
+ try{const sj=await fetchJson("https://sportscore.com/api/widget/matches/?sport=football&limit=50",3500);{const rows=Array.isArray(sj)?sj:(Array.isArray(sj.matches)?sj.matches:Array.isArray(sj.data?.matches)?sj.data.matches:Array.isArray(sj.data)?sj.data:[]);collected=collected.concat(rows.map(parseSportScore).filter(Boolean));success++}}catch(e){errors++}
  // Global scoreboard is queried in addition to the selected league feeds.
  {
   const days=Array.from({length:8},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()+i));
@@ -120,7 +126,7 @@ async function load(){
  // Independent public fallback for German league fixtures (no API key).
  if(!collected.length){
   const openLiga=[["bl1","Bundesliga","Deutschland"],["bl2","2. Bundesliga","Deutschland"],["bl3","3. Liga","Deutschland"]];
-  const backup=await Promise.all(openLiga.map(async l=>{try{const year=now.getFullYear();const r=await fetch("https://api.openligadb.de/getmatchdata/"+l[0]+"/"+year,{cache:"no-store"});if(!r.ok)throw Error("OpenLigaDB "+r.status);const rows=await r.json();success++;return rows.map(m=>{const date=new Date(m.matchDateTime);if(!Number.isFinite(date.getTime()))return null;const done=!!m.matchIsFinished,score=m.matchResults?.find(x=>x.resultTypeID===2)||m.matchResults?.[0];return{id:"oldb-"+m.matchID,home:m.team1?.teamName,away:m.team2?.teamName,hs:score?.pointsTeam1,as:score?.pointsTeam2,league:l[1],country:l[2],code:l[0],date,state:done?"done":date<=new Date()?"live":"up",minute:"",source:"OpenLigaDB"}}).filter(x=>x&&x.home&&x.away&&!((x.state==="done")||x.date.getTime()<Date.now()-3*3600000))}catch(e){errors++;return []}}));
+  const backup=await Promise.all(openLiga.map(async l=>{try{const year=now.getFullYear();const rows=await fetchJson("https://api.openligadb.de/getmatchdata/"+l[0]+"/"+year,5000);success++;return rows.map(m=>{const date=new Date(m.matchDateTime);if(!Number.isFinite(date.getTime()))return null;const done=!!m.matchIsFinished,score=m.matchResults?.find(x=>x.resultTypeID===2)||m.matchResults?.[0];return{id:"oldb-"+m.matchID,home:m.team1?.teamName,away:m.team2?.teamName,hs:score?.pointsTeam1,as:score?.pointsTeam2,league:l[1],country:l[2],code:l[0],date,state:done?"done":date<=new Date()?"live":"up",minute:"",source:"OpenLigaDB"}}).filter(x=>x&&x.home&&x.away&&!((x.state==="done")||x.date.getTime()<Date.now()-3*3600000))}catch(e){errors++;return []}}));
   collected=backup.flat();
  }
  const seen=new Set();games=collected.filter(g=>{const k=String(g.id);if(seen.has(k))return false;seen.add(k);return (g.state==="live"||g.state==="up")&&g.date.getTime()>=startOfDay(now).getTime()-3*3600000}).sort((a,b)=>a.date-b.date);
