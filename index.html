@@ -87,7 +87,7 @@ function analyse(){
   nextText="Tendenz: "+(hp>=50?g.home:g.away)+" (datenbasierte Gewichtung, keine kalibrierte Wahrscheinlichkeit)";
  }
  const thresholds=["1+","2+","3+","4+","5+"];
- const thresholdRows=thresholds.map(t=>"<div class=\\"tile\\"><b>Mindestens "+t+" Tore</b><small>Keine seriöse Prozentzahl verfügbar – kalibrierte xG-Prognose fehlt.</small></div>").join("");
+ const thresholdRows=thresholds.map(t=>"<div class=\"tile\"><b>Mindestens "+t+" Tore</b><small>Keine seriöse Prozentzahl verfügbar – kalibrierte xG-Prognose fehlt.</small></div>").join("");
  $("result").classList.remove("hidden");
  $("result").innerHTML='<div class="result"><b>Analyse für '+esc(g.home)+" – "+esc(g.away)+'</b><p>Nächstes Tor: <b>'+esc(live?nextText:"Vor Anpfiff offen – keine belastbare Live-Tendenz.")+'</b></p><p>Möglicher Torschütze: <b>Nicht verfügbar</b> – es liegen keine verlässlichen individuellen Torwahrscheinlichkeiten vor.</p><div class="title">Wahrscheinlichkeit für die Tor-Grenzen</div><div class="tiles">'+thresholdRows+'</div><p>1X2-Siegwahrscheinlichkeiten und ein prognostizierter Endstand werden derzeit nicht ausgegeben, weil noch kein trainiertes und rückgetestetes Modell mit verlässlichen xG-Eingaben angebunden ist.</p><small>Die Live-Tendenz ist höchstens eine grobe Orientierung anhand verfügbarer Schüsse, Schüsse aufs Tor, Ecken und Ballbesitz. Fehlende Werte werden nicht ersetzt.</small></div>';
  $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
