@@ -17,7 +17,7 @@ The existing `index.html` provides:
 
 The current prototype reads scoreboard and match-summary data from ESPN's public site API. Coverage and availability can vary by competition; this is not a guaranteed commercial live-data feed. Missing statistics are shown as unavailable rather than fabricated.
 
-A no-key alternative worth evaluating is [SportScore](https://sportscore.com/developers/): it documents CORS-enabled JSON endpoints for live/recent matches, match details, standings and top scorers. Its free use requires a visible "Powered by SportScore" attribution and its matches widget is not a complete future-fixture catalogue. Keep ESPN as the current fixture source until coverage and field mapping have been tested end-to-end.
+The dashboard now also tries [SportScore](https://sportscore.com/developers/) as a **live-match fallback** when ESPN returns no live matches. SportScore requires a visible "Powered by SportScore" attribution, which is included in the page footer. Its matches widget returns live/recent matches, not a complete future-fixture catalogue; upcoming fixtures therefore continue to come from ESPN.
 
 ## Prediction engine foundation
 
@@ -28,9 +28,9 @@ A no-key alternative worth evaluating is [SportScore](https://sportscore.com/dev
 - Distribution of remaining goals and final-total thresholds.
 - Strict input validation; missing or zero-rate next-goal inputs return unavailable.
 
-These functions are **not yet connected to live dashboard predictions**. They require calibrated expected-goal rates from a validated model. Do not feed guessed rates into them or present the outputs as model predictions until historical backtesting and calibration are complete.
+The probability functions are implemented and covered by unit tests, but are **not yet connected to live dashboard probabilities**. The detail view now explicitly marks goal-threshold percentages, next-scorer probabilities and 1X2 estimates as unavailable until calibrated expected-goal rates and player-level data are available. The only live attacking signal shown is labelled as a rough data-weighted tendency, not a probability. Do not feed guessed rates into the Poisson functions.
 
-Run the unit tests with Node.js 20 or newer:
+GitHub Actions runs the unit tests and checks the dashboard's inline JavaScript syntax on every push and pull request. Run the unit tests locally with Node.js 20 or newer:
 
 ```bash
 npm test
