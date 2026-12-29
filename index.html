@@ -68,36 +68,28 @@ function analyse(){
  const findStat=(team,terms)=>{
   const row=stats.find(x=>x.team===team&&terms.some(t=>String(x.name).toLowerCase().includes(t)));
   if(!row)return null;
-  const n=Number(String(row.value).replace("%","").replace(",",".").match(/-?\d+(?:\.\d+)?/)?.[0]);
+  const n=Number(String(row.value).replace("%","").replace(",",".").match(/-?\\d+(?:\\.\\d+)?/)?.[0]);
   return Number.isFinite(n)?n:null;
  };
  const metric=(team)=>({
   shots:findStat(team,["shots","schüsse"]),
   on:findStat(team,["on target","aufs tor","shots on"]),
-  possession:findStat(team,["possession","ballbesitz"]),
-  corners:findStat(team,["corners","ecken"])
+  corners:findStat(team,["corners","ecken"]),
+  possession:findStat(team,["possession","ballbesitz"])
  });
  const h=metric(g.home),a=metric(g.away);
  const score=x=>(x.on??0)*3+(x.shots??0)+(x.corners??0)*0.7+(x.possession??50)*0.06;
- const hs=score(h),as=score(a),hasSignals=[h.on,h.shots,h.corners,a.on,a.shots,a.corners].some(v=>v!==null);
- let nextText="Nicht seriös bestimmbar – es fehlen aussagekräftige Live-Statistiken.";
- let oddsText="";
- if(live&&hasSignals){
-  const total=hs+as;
-  if(total>0){
-   const hp=Math.round(hs/total*100),ap=100-hp;
-   nextText=hp===ap?"Beide Teams ähnlich wahrscheinlich":(hp>ap?g.home:g.away);
-   oddsText="Grobe Datengewichtung: "+g.home+" "+hp+"% · "+g.away+" "+ap+"%.";
-  }
+ const hs=score(h),as=score(a);
+ const hasSignals=[h.on,h.shots,h.corners,a.on,a.shots,a.corners].some(v=>v!==null);
+ let nextText="Nicht verfügbar – keine ausreichenden Live-Statistiken.";
+ if(live&&hasSignals&&hs+as>0){
+  const hp=Math.round(hs/(hs+as)*100);
+  nextText="Tendenz: "+(hp>=50?g.home:g.away)+" (datenbasierte Gewichtung, keine kalibrierte Wahrscheinlichkeit)";
  }
- const formH=(g.formH.match(/W/g)||[]).length,formA=(g.formA.match(/W/g)||[]).length;
- let home=50+(formH-formA)*3+(g.hs!=null&&g.as!=null?(Number(g.hs)-Number(g.as))*5:0);
- let hp=Math.max(15,Math.min(70,Math.round(home))),ap=Math.max(15,Math.min(70,100-hp-25)),dp=100-hp-ap;
- const lead=Number(g.hs||0)-Number(g.as||0);
- const scorer="Nicht verfügbar – keine bestätigten Torschützen-Daten.";
- const final=live?"Keine verlässliche Endstand-Prognose":"Vor Anpfiff nicht seriös bestimmbar";
+ const thresholds=["1+","2+","3+","4+","5+"];
+ const thresholdRows=thresholds.map(t=>"<div class=\\"tile\\"><b>Mindestens "+t+" Tore</b><small>Keine seriöse Prozentzahl verfügbar – kalibrierte xG-Prognose fehlt.</small></div>").join("");
  $("result").classList.remove("hidden");
- $("result").innerHTML='<div class="result"><b>Analyse für '+esc(g.home)+" – "+esc(g.away)+'</b><p>Nächstes Tor – Tendenz: <b>'+esc(live?nextText:"Vor Anpfiff offen")+'</b></p><p>'+esc(oddsText)+'</p><p>Möglicher Torschütze: '+scorer+'</p><div class="prob"><div><strong>'+hp+'%</strong><small>Heimsieg*</small></div><div><strong>'+dp+'%</strong><small>Remis*</small></div><div><strong>'+ap+'%</strong><small>Auswärtssieg*</small></div></div><p>Endstand: <b>'+final+'</b></p><small>*Grobe Orientierung aus Teamform und aktuellem Spielstand, keine trainierte KI. Die Next-Tor-Tendenz nutzt verfügbare Schüsse, Schüsse aufs Tor, Ecken und Ballbesitz. Fehlende Werte werden nicht ersetzt.</small></div>';
+ $("result").innerHTML='<div class="result"><b>Analyse für '+esc(g.home)+" – "+esc(g.away)+'</b><p>Nächstes Tor: <b>'+esc(live?nextText:"Vor Anpfiff offen – keine belastbare Live-Tendenz.")+'</b></p><p>Möglicher Torschütze: <b>Nicht verfügbar</b> – es liegen keine verlässlichen individuellen Torwahrscheinlichkeiten vor.</p><div class="title">Wahrscheinlichkeit für die Tor-Grenzen</div><div class="tiles">'+thresholdRows+'</div><p>1X2-Siegwahrscheinlichkeiten und ein prognostizierter Endstand werden derzeit nicht ausgegeben, weil noch kein trainiertes und rückgetestetes Modell mit verlässlichen xG-Eingaben angebunden ist.</p><small>Die Live-Tendenz ist höchstens eine grobe Orientierung anhand verfügbarer Schüsse, Schüsse aufs Tor, Ecken und Ballbesitz. Fehlende Werte werden nicht ersetzt.</small></div>';
  $("result").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 $("today").addEventListener("click",()=>setMode("today"));$("live").addEventListener("click",()=>setMode("live"));$("soon").addEventListener("click",()=>setMode("soon"));$("retry").addEventListener("click",load);$("back").addEventListener("click",()=>{$("detail").classList.add("hidden");$("home").classList.remove("hidden");window.scrollTo(0,0)});$("analyze").addEventListener("click",analyse);load();setInterval(load,120000);
