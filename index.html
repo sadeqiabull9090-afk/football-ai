@@ -106,7 +106,7 @@ function showPrediction(g){
 }
 function mini(){const live=games.filter(g=>g.state==="live").slice(0,3);$("miniContent").innerHTML=live.length?live.map(g=>'<div class="miniline"><b>'+safe(g.home)+' '+safe(g.hs??0)+':'+safe(g.as??0)+' '+safe(g.away)+'</b><br>'+safe(g.league)+' · '+safe(g.minute||"Live")+'</div>').join(""):"Zurzeit keine Live-Partien gefunden."}
 function openGame(g){
- if(!g)return;$("home").classList.add("hidden");$("detail").classList.remove("hidden");$("dleague").textContent=g.league+" · "+g.country;$("dnames").textContent=g.home+" – "+g.away;$("dscore").textContent=g.state==="up"?"– : –":(g.hs??0)+" : "+(g.as??0);$("dtime").textContent=g.state==="live"?"LIVE · "+g.minute:"Anstoß: "+g.date.toLocaleString("de-DE");renderAnalysis(g);window.scrollTo(0,0)
+ if(!g)return;selectedGame=g;$("aiResults").innerHTML="";$("home").classList.add("hidden");$("detail").classList.remove("hidden");$("dleague").textContent=g.league+" · "+g.country;$("dnames").textContent=g.home+" – "+g.away;$("dscore").textContent=g.state==="up"?"– : –":(g.hs??0)+" : "+(g.as??0);$("dtime").textContent=g.state==="live"?"LIVE · "+g.minute:"Anstoß: "+g.date.toLocaleString("de-DE");renderAnalysis(g);window.scrollTo(0,0)
 }
 function renderAnalysis(g){
  const live=g.state==="live",minute=Math.max(0,Math.min(120,parseInt(String(g.minute||"").replace(/[^0-9]/g,""),10)||0)),hs=Number(g.hs)||0,as=Number(g.as)||0,diff=hs-as,remain=Math.max(0,90-minute);
