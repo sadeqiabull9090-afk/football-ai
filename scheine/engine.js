@@ -40,6 +40,36 @@ function parse(e,sport,league){
     red:[red(H),red(A)],rec:[rec(H),rec(A)],odds:state==='pre'?boardOdds((c.odds||[]).find(Boolean),sport):null,
     stats:NAMES.map(([k,n])=>[n,stat(H,k),stat(A,k)]).filter(x=>x[1]!=null&&x[2]!=null)};
 }
+/* SportScore: Spielliste und Spieldetails */
+const DE={'Ball Possession':'Ballbesitz %','Shots on Target':'Aufs Tor','Shots off Target':'Daneben','Attacks':'Angriffe','Dangerous Attacks':'Gefährliche Angriffe','Corners':'Ecken','Rebounds':'Rebounds','Assists':'Assists','Field Goals':'Würfe','3-Pointers':'Dreier','Free Throws':'Freiwürfe','Turnovers':'Ballverluste'};
+function ss(m,sport){
+  const x=String(m.status_text||''),st=m.status,k=sport==='basketball',mi=String(m.live_minute??''),half=/^HT$/i.test(mi)||/half.?time/i.test(x),extra=/extra|over ?time|penal|shoot|AET/i.test(x)||m.home_shootout_score!=null;
+  const start=Date.parse(m.time),slug=String(m.url||'').split('/').filter(Boolean).pop();if(!slug||!m.home||!m.away||!start)return null;
+  const nba=k&&/National Basketball Association|^NBA$/i.test(m.competition||''),halves=k&&/^(1st|2nd) half/i.test(x),q=+(x.match(/(\d)(st|nd|rd|th)/)||[])[1]||(half?2:1),min=parseInt(mi)||0;
+  const g={id:slug+'@'+String(m.time).slice(0,10),slug,sport,league:m.competition||'',country:m.country||'',pop:!!m.competition_popular,nba,N:halves?2:4,Q:halves?1200:nba?720:600,
+    state:st==='live'?'in':st==='upcoming'?'pre':'post',done:st==='finished',start,hslug:m.home_slug,home:m.home,away:m.away,hs:+m.home_score||0,as:+m.away_score||0,half,red:[0,0],rec:[],ev:[],stats:[],parts:null,odds:null};
+  if(k){g.period=extra?g.N+1:q;const gone=/end|break|pause/i.test(x);g.sec=gone||half?0:g.Q*.75;g.guess=true;g.clock=half?'Pause':extra?'Verl.':q+(halves?'. Hz.':'. Viertel')}
+  else{g.period=extra?3:/2nd/i.test(x)||min>45?2:1;g.sec=(half?45:min)*60;g.clock=half?'Pause':extra?'Verl.':mi?mi+"'":'Live';g.nomin=!half&&!min}
+  return g;
+}
+const line=v=>{const a=String(v??'').split('/').map(Number);return a.every(Number.isFinite)&&a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const inv1=v=>+v>1?1/v:null,hk=v=>+v>0?1/(+v+1):null;
+function row(rows,ok){for(const c of['Pinnacle','Bet365','Sbobet'])for(const x of rows||[])if(x.company===c&&ok(x))return x;return(rows||[]).find(ok)||null}
+// Die App nutzt home/draw/away als Quote vor dem Anpfiff; das zweite Paar ist im Spiel die letzte Live-Quote
+const second=(x,k)=>x?+(x['open_'+k]??x[k+'_open']??x['opening_'+k]??x.open?.[k]):NaN;
+function detail(g,d){
+  const m=d?.match;if(!m||Math.abs(Date.parse(m.time)-g.start)>432e5||m.home_slug&&g.hslug&&m.home_slug!==g.hslug)return false;
+  const M=k=>(m.odds?.markets||[]).find(x=>x.key===k)?.rows,w=M(g.sport==='soccer'?'1x2':'ml'),o=M('ou');
+  const a=row(w,x=>+x.home>1&&+x.away>1),t=row(o,x=>line(x.line)>0&&+x.over>0&&+x.under>0);
+  g.odds=a?norm(inv1(a.home),inv1(a.draw),inv1(a.away),g.sport,t?line(t.line):null,t&&hk(t.over),t&&hk(t.under)):null;
+  if(g.state==='in'){const l=row(w,x=>second(x,'home')>1&&second(x,'away')>1);g.lv=null;if(l){const f=norm(inv1(second(l,'home')),inv1(second(l,'draw')),inv1(second(l,'away')),g.sport);g.lv={...f,q:{h:second(l,'home'),d:second(l,'draw'),a:second(l,'away')},by:l.company}}}
+  const I=(m.incidents||[]).slice().sort((x,y)=>x.time-y.time),R=I.filter(x=>/red/i.test(x.type));g.red=['home','away'].map(k=>R.filter(x=>x.side===k).length);
+  g.ev=I.filter(x=>x.is_goal||R.includes(x)).map(x=>[x.time+"'",x.is_goal?'Tor':'Rot',x.player||'',x.side==='away'?1:0]);
+  g.stats=(m.stats||[]).filter(x=>DE[x.label]).map(x=>[DE[x.label],x.home,x.away]);
+  g.parts=m.periods?.length?[m.periods.map(p=>p.home),m.periods.map(p=>p.away)]:null;
+  if(m.status==='finished'){g.done=true;g.state='post';g.hs=+m.home_score||0;g.as=+m.away_score||0;if(/extra|penal|AET/i.test(m.status_text||'')||m.home_shootout_score!=null)g.period=3}
+  return true;
+}
 const pois=(l,n)=>{const r=[Math.exp(-l)];for(let k=1;k<=n;k++)r.push(r[k-1]*l/k);return r};
 function grid(lh,la,hs=0,as=0,rho=0){
   const a=pois(lh,12),b=pois(la,12),r={h:0,d:0,a:0,btts:0,top:0,sc:'',tot:Array(40).fill(0)};
@@ -64,23 +94,26 @@ const cdf=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d
 const inv=p=>{let a=-4,b=4;for(let i=0;i<40;i++){const m=(a+b)/2;cdf(m)<p?a=m:b=m}return(a+b)/2};
 // Tore nach der Pause je nach Rückstand oder Führung, gemessen an rund 100.000 Spielen
 const STAND=[[1.14,1.07],[1.08,1],[.97,.98],[.96,1.09],[.98,1.14]];
+// Live-Quote übernehmen, aber nur wenn sie zum Spielstand passt
+function market(g,r){const m=g.state==='in'&&g.lv;return m&&Math.abs(m.h-r.h)+Math.abs(m.d-r.d)+Math.abs(m.a-r.a)<.35?m:null}
 // Alles, was über den Ausgang geschätzt werden kann
 function model(g){
   const live=g.state==='in';
   if(g.sport==='soccer'){
     if(live&&g.period>2)return null;
     let l=g.odds?rates(g.odds):rough(g)||(live?[1.477,1.107]:null),f=1,min=0;if(!l)return null;
-    if(live){min=g.half?45:Math.min(90,g.sec/60);f=min<45?.555+.445*(45-min)/45:.555*(94-min)/49;
+    if(live&&g.nomin)return null;if(live){min=g.half?45:Math.min(90,g.sec/60);f=min<45?.555+.445*(45-min)/45:.555*(94-min)/49;
       const [rh,ra]=g.red,[mh,ma]=STAND[Math.max(-2,Math.min(2,g.hs-g.as))+2];l=[l[0]*f*mh*.65**rh*1.25**ra,l[1]*f*ma*.65**ra*1.25**rh]}
     const r=grid(l[0],l[1],g.hs,g.as,g.hs+g.as?0:-.08*f);if(!live&&g.odds){r.h=g.odds.h;r.d=g.odds.d;r.a=g.odds.a}
+    const mk=market(g,r);if(mk){r.h=mk.h;r.d=mk.d;r.a=mk.a}
     return{...r,total:g.hs+g.as+l[0]+l[1],late:min>=88};
   }
   const e=g.odds?0:rough(g)??(live?0:null);if(e===null)return null;
-  const nba=g.league==='nba',N=nba?4:2,Q=nba?720:1200,avg=g.odds?.line||(nba?228:146);let mu=g.odds?inv(g.odds.h)*12:e*20+2.5,f=1,pts=avg;
+  const N=g.N||(g.league==='nba'?4:2),Q=g.Q||(g.league==='nba'?720:1200),nba=g.nba||g.league==='nba',avg=g.odds?.line||(nba?228:N===2?146:158);let mu=g.odds?inv(g.odds.h)*12:e*20+2.5,f=1,pts=avg;
   if(live){f=g.half?.5:g.period>N?g.sec/(N*Q):((N-g.period)*Q+g.sec)/(N*Q);f=Math.max(.002,Math.min(1,f));
     // Tempo des Spiels zählt mit, je länger es läuft
     if(f<.95)pts=avg*(1-(1-f)*.5)+(g.hs+g.as)/(1-f)*(1-f)*.5}
-  const T=(live?g.hs+g.as:0)+pts*f,m=(live?g.hs-g.as:0)+mu*f,h=cdf(m/(12*Math.sqrt(f)));
+  const T=(live?g.hs+g.as:0)+pts*f,m=(live?g.hs-g.as:0)+mu*f,u=cdf(m/(12*Math.sqrt(f))),h=market(g,{h:u,d:0,a:1-u})?.h??u;
   return{h,d:0,a:1-h,total:T,sd:18*Math.sqrt(f),sc:Math.round((T+m)/2)+':'+Math.round((T-m)/2),late:live&&f<.03,known:!!g.odds?.line};
 }
 function picks(g){
@@ -92,14 +125,14 @@ function picks(g){
     const now=g.hs+g.as;for(const x of[1.5,2.5,3.5,4.5]){if(live?x>now+2:x>3.5)continue;const o=over(r,x),n=String(x).replace('.',',');if(x>now){add('t','o'+x,'Über '+n+' Tore',o);add('t','u'+x,'Unter '+n+' Tore',1-o)}}
     if(!(g.hs&&g.as)){add('b','by','Beide treffen: Ja',r.btts);add('b','bn','Beide treffen: Nein',1-r.btts)}
   }else if(g.odds?.line&&!live){const n=String(g.odds.line).replace('.',',');add('t','o'+g.odds.line,'Über '+n+' Punkte',g.odds.over);add('t','u'+g.odds.line,'Unter '+n+' Punkte',1-g.odds.over)}
-  else if(live&&g.period<=(g.league==='nba'?4:2))for(const k of[-1,1]){const x=Math.floor(r.total+k*.55*r.sd)+.5,o=1-cdf((x-r.total)/r.sd),n=String(x).replace('.',',');k<0?add('t','o'+x,'Über '+n+' Punkte',o):add('t','u'+x,'Unter '+n+' Punkte',1-o)}
+  else if(live&&g.odds?.line&&!g.guess&&g.period<=(g.N||4))for(const k of[-1,1]){const x=Math.floor(r.total+k*.55*r.sd)+.5,o=1-cdf((x-r.total)/r.sd),n=String(x).replace('.',',');k<0?add('t','o'+x,'Über '+n+' Punkte',o):add('t','u'+x,'Unter '+n+' Punkte',1-o)}
   return out;
 }
 const near=(a,t)=>a.reduce((x,y)=>!x||Math.abs(y.p-t)<Math.abs(x.p-t)?y:x,null);
-function slips(g){const a=picks(g),out=[];for(const t of[.8,.62,.42]){const c=near(a.filter(x=>!out.some(o=>o.f===x.f)),t);if(c&&Math.abs(c.p-t)<.16)out.push(c)}if(!out.length&&a.length)out.push(a.reduce((x,y)=>y.p>x.p?y:x));return out.sort((x,y)=>y.p-x.p)}
+function slips(g){const a=picks(g),out=[];for(const t of[.8,.62,.42]){const R=a.filter(x=>!out.some(o=>o.f===x.f));let c=near(R,t);if(c&&c.p<.35){c=near(R.filter(x=>x.f===c.f),.8);if(c.p>=.5){out.push(c);continue}}if(c&&Math.abs(c.p-t)<.16)out.push(c)}if(!out.length&&a.length)out.push(a.reduce((x,y)=>y.p>x.p?y:x));return out.sort((x,y)=>y.p-x.p)}
 // Höchste Chance über alle Spiele, höchstens ein Tipp je Spiel
 function best(gs,n){
-  const L=gs.map(g=>near(picks(g).filter(x=>x.p>=.65&&x.p<=.9),.9)).filter(Boolean),K=L.filter(l=>l.g.odds),U=(K.length>=(n>1?2:1)?K:L).sort((a,b)=>b.p-a.p).slice(0,n);
+  const L=gs.filter(g=>!g.guess||g.odds||g.lv).map(g=>near(picks(g).filter(x=>x.p>=.65&&x.p<=.9),.9)).filter(Boolean),K=L.filter(l=>l.g.odds),U=(K.length>=(n>1?2:1)?K:L).sort((a,b)=>b.p-a.p).slice(0,n);
   return U.length<(n>1?2:1)?null:{legs:U,p:U.reduce((s,l)=>s*l.p,1),rough:U.some(l=>!l.g.odds)};
 }
 // 1 richtig, 0 falsch, null zählt nicht (Verlängerung, Gleichstand mit der Linie)
@@ -108,6 +141,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;

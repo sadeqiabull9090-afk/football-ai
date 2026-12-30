@@ -31,79 +31,86 @@ nav button[aria-pressed=true]{background:var(--sky)}
 .e{padding:8px 0;font-size:16px}
 .c{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 .c b{font-size:18px;line-height:1.25}.p{font-size:30px;font-weight:700;grid-row:span 2}.c .t{grid-column:1}
-.a{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 8px;font-size:15px;padding:10px 0 0;text-align:center}.a b:nth-child(3n){text-align:right}.a b:nth-child(3n+1){text-align:left}
+.a{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:2px 8px;font-size:15px;padding:10px 0 0;text-align:center}.a b:nth-child(3n){text-align:right}.a b:nth-child(3n+1){text-align:left}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}
 .u,.key{background:var(--soft);margin-top:12px}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
-<footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700</footer>
+<footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=5"></script>
+<script src="engine.js?v=6"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('sa_'+k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('sa_'+k,JSON.stringify(v))}catch{}};
-const SITE='https://site.api.espn.com/apis/site/v2/sports/',CORE='https://sports.core.api.espn.com/v2/sports/';
-const L=[['soccer','ger.1'],['soccer','ger.2'],['soccer','ger.dfb_pokal'],['soccer','eng.1'],['soccer','eng.2'],['soccer','esp.1'],['soccer','ita.1'],['soccer','fra.1'],['soccer','ned.1'],['soccer','por.1'],['soccer','tur.1'],['soccer','uefa.champions'],['soccer','uefa.europa'],['soccer','uefa.europa.conf'],['basketball','nba'],['basketball','mens-college-basketball']],ALL=['soccer','all'];
+const SS='https://sportscore.com/api/',SITE='https://site.api.espn.com/apis/site/v2/sports/';
 let games=new Map(),tab='live',open=null,first=true,failed=false,last=0,chosen=false,busy=false;
-let mem=get('pre',{}),tips=get('tips',{}),stake=get('stake',5),kind=get('kind',1),typed={},tq={},cur=null,keyOpen=false,note='';
+let tips=get('tips',{}),stake=get('stake',5),kind=get('kind',1),typed={},tq={},cur=null,keyOpen=false,note='';
 
 /* ---------- Laden ---------- */
-const etDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).replace(/-/g,''),day=n=>etDay(Date.now()+n*864e5);
+const seen={}; // Details je Spiel: Zeitpunkt der letzten Abfrage
+const etDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).replace(/-/g,'');
 async function json(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
-async function league([s,k],d){
-  const j=await json(`${SITE}${s}/${k}/scoreboard?dates=${d}&limit=300`);
-  for(const e of j.events||[]){
-    const g=E.parse(e,s,k);if(!g)continue;
-    if(k==='all'){const old=games.get(g.id);if(old&&old.league!=='all')continue}
-    if(g.state==='pre'&&g.odds)mem[g.id]={o:g.odds,t:Date.now()};
-    if(g.state==='in')g.odds=mem[g.id]?.o||null;
+const utc=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+async function list(sport,par){
+  const j=await json(`${SS}v1/fixtures/?`+new URLSearchParams({sport:sport==='soccer'?'football':sport,limit:200,...par})),ids=new Set();
+  for(const m of j.matches||[]){
+    const g=E.ss(m,sport);if(!g)continue;ids.add(g.id);const o=games.get(g.id);
+    if(o)for(const k of['odds','lv','red','ev','stats','parts'])g[k]=o[k];
     games.set(g.id,g);
-    const T=tips[g.id];
-    if(g.state==='pre'&&g.odds&&g.start>Date.now()){const x=E.slips(g);if(x.length)tips[g.id]={t:g.start,s,k,n:g.home+' – '+g.away,p:x.map(y=>({c:y.c,x:y.text,p:y.p}))}}
-    else if(T&&!T.r&&g.done){T.r=g.hs+':'+g.as;T.p.forEach(y=>y.ok=E.grade(y.c,g))}
   }
+  return ids;
 }
-async function closing(g){ // Quoten von vor dem Anpfiff nachladen
-  if(g.odds||g.league==='all'||mem[g.id]?.x>Date.now()-6e5)return;
-  mem[g.id]={x:Date.now(),t:Date.now()};
-  try{const o=E.coreOdds(await json(`${CORE}${g.sport}/leagues/${g.league}/events/${g.id}/competitions/${g.id}/odds`),g.sport);if(o){mem[g.id]={o,t:Date.now()};g.odds=o}}catch{}
+async function details(g,max){ // max: so alt dürfen die Details sein
+  if(!g||Date.now()-(seen[g.id]||0)<max)return;seen[g.id]=Date.now();
+  try{const d=await json(`${SS}widget/match/?`+new URLSearchParams({sport:g.sport==='soccer'?'football':g.sport,slug:g.slug})),t=games.get(g.id)||g;if(E.detail(t,d))remember(t)}catch{seen[g.id]=Date.now()-max+3e4}
 }
+async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:6},async()=>{while(q.length){await f(q.shift())}}))}
+function remember(g){
+  const T=tips[g.id];
+  if(g.state==='pre'&&g.odds&&g.start>Date.now()){const x=E.slips(g);if(x.length)tips[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,n:g.home+' – '+g.away,p:x.map(y=>({c:y.c,x:y.text,p:y.p}))}}
+  else if(T&&!T.r&&g.done){T.r=g.hs+':'+g.as;T.p.forEach(y=>y.ok=E.grade(y.c,g))}
+}
+async function settle(){ // fertige Spiele für die Bilanz prüfen
+  const now=Date.now(),o=Object.entries(tips).filter(([,t])=>!t.r&&t.t<now-66e5&&t.t>now-5*864e5),old=new Set();
+  await pool(o.filter(([,t])=>t.k==='ss').slice(0,40),([id,t])=>details({id,slug:t.u,sport:t.s,start:t.t,state:'post',home:'',away:'',hs:0,as:0,period:2,red:[0,0],ev:[],stats:[]},6e5));
+  for(const[,t]of o)if(t.k!=='ss')old.add(t.s+'|'+t.k+'|'+etDay(t.t));
+  await pool(old,async x=>{const[s,k,d]=x.split('|');try{const j=await json(`${SITE}${s}/${k}/scoreboard?dates=${d}&limit=300`);for(const e of j.events||[]){const g=E.parse(e,s,k);if(g?.done)remember(g)}}catch{}});
+}
+const order=(a,b)=>b.pop-a.pop||a.start-b.start;
 async function load(full){
   if(busy)return;busy=true;
-  const jobs=[],now=Date.now();
-  if(full){
-    for(const l of L)for(const d of[day(0),day(1)])jobs.push(league(l,d));
-    const o=new Set(Object.values(tips).filter(t=>!t.r&&t.t<now-54e5&&t.t>now-5*864e5&&etDay(t.t)!==day(0)).map(t=>t.s+'|'+t.k+'|'+etDay(t.t)));
-    for(const x of o){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}
-  }else for(const x of new Set([...games.values()].filter(g=>g.league!=='all'&&(g.state==='in'||(g.state==='pre'&&g.start<now))).map(g=>g.sport+'|'+g.league+'|'+etDay(g.start)))){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}
-  if(full||tab==='live')jobs.push(league(ALL,day(0)));
-  const r=await Promise.allSettled(jobs);
-  if(jobs.length){failed=r.every(x=>x.status==='rejected');if(!failed)last=Date.now()}
-  await Promise.all([...games.values()].filter(g=>g.state==='in').map(closing));
-  for(const k in mem)if(Date.now()-mem[k].t>3*864e5)delete mem[k];
-  for(const k in tips)if(Date.now()-tips[k].t>(tips[k].r?60:5)*864e5)delete tips[k];
-  put('pre',mem);put('tips',tips);
+  const now=Date.now(),S=['soccer','basketball'],jobs=S.map(s=>list(s,{status:'live'}));
+  if(full)for(const s of S)for(const d of[utc(0),utc(1)])jobs.push(list(s,{status:'upcoming',date:d}));
+  const r=await Promise.allSettled(jobs);failed=r.every(x=>x.status==='rejected');if(!failed)last=now;
+  S.forEach((s,i)=>{if(r[i].status==='fulfilled')for(const g of games.values())if(g.sport===s&&g.state==='in'&&!r[i].value.has(g.id))games.delete(g.id)});
   if(first){first=false;if(!chosen&&![...games.values()].some(g=>g.state==='in'))tab='soccer'}
   busy=false;draw();
+  const G=[...games.values()].sort(order);
+  await pool([...G.filter(g=>g.state==='in').slice(0,60),...G.filter(g=>g.state==='pre'&&g.start>now).slice(0,50)],g=>details(g,g.state==='in'?(g.id===open||cur?.S.legs.some(l=>l.g.id===g.id)?25e3:3e5):18e5));
+  if(full)await settle();
+  for(const k in tips)if(now-tips[k].t>(tips[k].r?60:5)*864e5)delete tips[k];
+  put('tips',tips);draw();if(tab!=='bilanz')cur?.S.legs.forEach(l=>auto(l.g));
 }
 
 /* ---------- Echte Tipico-Quoten, nur mit gespeichertem Schlüssel ---------- */
-const OA={'ger.1':'soccer_germany_bundesliga','ger.2':'soccer_germany_bundesliga2','ger.dfb_pokal':'soccer_germany_dfb_pokal','eng.1':'soccer_epl','eng.2':'soccer_efl_champ','esp.1':'soccer_spain_la_liga','ita.1':'soccer_italy_serie_a','fra.1':'soccer_france_ligue_one','uefa.champions':'soccer_uefa_champs_league','uefa.europa':'soccer_uefa_europa_league',nba:'basketball_nba','mens-college-basketball':'basketball_ncaab'};
+const OAK=[['England',/^(english )?premier league$/i,'soccer_epl'],['England',/championship/i,'soccer_efl_champ'],['Germany',/2\.? ?bundesliga|bundesliga 2/i,'soccer_germany_bundesliga2'],['Germany',/bundesliga/i,'soccer_germany_bundesliga'],['Germany',/pokal/i,'soccer_germany_dfb_pokal'],['Spain',/^(spanish )?la ?liga$|primera/i,'soccer_spain_la_liga'],['Italy',/serie a/i,'soccer_italy_serie_a'],['France',/ligue 1/i,'soccer_france_ligue_one'],['Scotland',/premiership/i,'soccer_spl'],['Portugal',/primeira/i,'soccer_portugal_primeira_liga'],['',/uefa champions league$/i,'soccer_uefa_champs_league'],['',/uefa europa league$/i,'soccer_uefa_europa_league'],['United States',/National Basketball Association|^NBA$/i,'basketball_nba'],['United States',/NCAA/i,'basketball_ncaab'],['',/euroleague/i,'basketball_euroleague']];
+const oa=g=>OAK.find(x=>(!x[0]||x[0]===g.country)&&x[1].test(g.league)&&x[2].startsWith(g.sport))?.[2]||(g.state==='in'?'upcoming':null),asked={};
+function auto(g){const k=oa(g);if(!k||!get('key','')||real(g)||Date.now()-(asked[k]||0)<(k==='upcoming'?18e5:9e5))return;quotes(k,true)}
 const words=n=>String(n).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(city|united|town|real|club|state)$/.test(w));
 const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase()||words(a).some(w=>words(b).includes(w));
-async function quotes(k){
-  note='Quoten werden geholt …';keyUI();
+async function quotes(k,quiet){
+  asked[k]=Date.now();if(!quiet){note='Quoten werden geholt …';keyUI()}
   try{
-    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${OA[k]}/odds?`+new URLSearchParams({apiKey:get('key',''),bookmakers:'tipico_de',markets:'h2h,totals',oddsFormat:'decimal'})),j=await r.json().catch(()=>({}));
+    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${k}/odds?`+new URLSearchParams({apiKey:get('key',''),bookmakers:'tipico_de',markets:'h2h,totals',oddsFormat:'decimal'})),j=await r.json().catch(()=>({}));
     if(!r.ok)throw Error(j.error_code==='OUT_OF_USAGE_CREDITS'?'Die Gratis-Abfragen für diesen Monat sind aufgebraucht.':r.status===401?'Der Schlüssel stimmt nicht.':'Die Quoten konnten nicht geladen werden.');
     let n=0;
     for(const g of games.values()){
-      if(g.league!==k)continue;
+      if(oa(g)!==k&&k!=='upcoming')continue;
       const c=j.filter(e=>Math.abs(Date.parse(e.commence_time)-g.start)<54e5),one=c.filter(e=>same(e.home_team,g.home)||same(e.away_team,g.away));
-      const e=c.find(e=>same(e.home_team,g.home)&&same(e.away_team,g.away))||(one.length===1?one[0]:null),M=e?.bookmakers?.[0]?.markets;if(!M)continue;
+      const e=c.find(e=>same(e.home_team,g.home)&&same(e.away_team,g.away))||(one.length===1&&k!=='upcoming'?one[0]:null),M=e?.bookmakers?.[0]?.markets;if(!M)continue;
       const m={};for(const x of M)for(const o of x.outcomes)if(x.key==='h2h')m[o.name===e.home_team?'h':o.name===e.away_team?'a':'d']=o.price;else if(x.key==='totals')m[(o.name==='Over'?'o':'u')+o.point]=o.price;
       tq[g.id]={t:Date.now(),m};n++;
     }
@@ -111,34 +118,35 @@ async function quotes(k){
   }catch(e){note=e instanceof TypeError?'Keine Verbindung zu den Quoten.':e.message}
   draw();
 }
-const real=l=>{const t=tq[l.g.id];return t&&Date.now()-t.t<(l.g.state==='in'?12e4:9e5)?t.m[l.c]:null};
+const real=l=>{const g=l.g||l,t=tq[g.id];return t&&Date.now()-t.t<(g.state==='in'?18e4:9e5)?(l.g?t.m[l.c]:t):null};
+const other=l=>{const m=E.market(l.g,E.model(l.g)||{h:9,d:9,a:9});return m&&m.q[l.c]>1?m:null};
 function keyUI(){
   if(document.activeElement?.id==='k')return;
-  $('key').innerHTML=(note?`<p class="t">${esc(note)}</p>`:'')+(tab==='bilanz'?'':keyOpen?`<div class="key"><b>Echte Tipico-Quoten</b><br>Hol dir den Gratis-Schlüssel auf the-odds-api.com und füg ihn hier ein. Nur einmal nötig.<input id="k" type="password" autocomplete="off" aria-label="Schlüssel"><button data-s="1">Speichern</button></div>`:`<button class="u" data-o="1">${get('key','')?'Schlüssel ändern':'Echte Tipico-Quoten einschalten'}</button>`);
+  $('key').innerHTML=(note?`<p class="t">${esc(note)}</p>`:'')+(tab==='bilanz'?'':keyOpen?`<div class="key"><b>Echte Tipico-Quoten</b><br>1. <a href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener" style="color:inherit">Hier</a> „Starter“ (gratis) wählen und deine E-Mail eintragen.<br>2. Den Schlüssel aus der E-Mail hier einfügen. Fertig.<input id="k" type="password" autocomplete="off" aria-label="Schlüssel"><button data-s="1">Speichern</button></div>`:`<button class="u" data-o="1">${get('key','')?'Schlüssel ändern':'Echte Tipico-Quoten einschalten'}</button>`);
 }
 
 /* ---------- Anzeige ---------- */
 const pc=p=>p<.01?'< 1 %':p>.99?'> 99 %':Math.round(p*100)+' %',z=n=>n.toFixed(2).replace('.',','),q=p=>z(Math.ceil(100/p-1e-9)/100),eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('de-DE',{weekday:'short'})+'<br>'+h};
-const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):esc(s.m)+', ab Quote '+q(s.p)}</span></div>`};
+const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):(o=>o?esc(o.by)+' live '+z(o.q[s.c])+', fair ab '+q(s.p):esc(s.m)+', ab Quote '+q(s.p))(other(s))}</span></div>`};
 function body(g){
   const live=g.state==='in',m=E.model(g),s=E.slips(g),f=g.sport==='soccer';let h='';
   if(m){
     h+=`<div class="v"><span><b>${pc(m.h)}</b>Sieg ${esc(g.home)}</span>${f?`<span><b>${pc(m.d)}</b>Remis</span>`:''}<span><b>${pc(m.a)}</b>Sieg ${esc(g.away)}</span></div><div class="o"><i style="width:${m.h*100}%"></i><i style="width:${m.d*100}%"></i><i style="width:${m.a*100}%"></i></div>`;
     if(f)h+=`<div class="e">Wahrscheinlichster Endstand: <b>${m.sc}</b><br>Tore am Ende: etwa <b>${m.total.toFixed(1).replace('.',',')}</b></div>`;
     else if(live||m.known)h+=`<div class="e">Geschätzter Endstand: <b>${m.sc}</b><br>Punkte am Ende: etwa <b>${Math.round(m.total)}</b></div>`;
-  }else h+=`<div class="e">${live?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Für dieses Spiel fehlen noch Daten. Schau kurz vor dem Anpfiff noch mal rein.'}</div>`;
+  }else h+=`<div class="e">${live?(g.period>2?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Die Spielminute fehlt gerade, deshalb gibt es keine Chancen.'):Date.now()-(seen[g.id]||0)<4e3||!seen[g.id]?'Wird geladen …':'Für dieses Spiel gibt es noch keine Quoten.'}</div>`;
   if(g.ev.length)h+=`<div class="e">${g.ev.map(x=>`${esc(x[0])} ${x[1]} ${esc(x[3]?g.away:g.home)}${x[2]?' ('+esc(x[2])+')':''}`).join('<br>')}</div>`;
-  if(live&&g.parts?.[0].length)h+=`<div class="e">${g.parts[0].map((x,i)=>`${i+1}. ${g.league==='nba'?'Viertel':'Halbzeit'} <b>${esc(x)}:${esc(g.parts[1][i]??0)}</b>`).join('<br>')}</div>`;
-  if(m&&!g.odds)h+='<div class="t" style="margin-bottom:6px">Nur grob geschätzt, ohne Quoten</div>';
+  if(live&&g.parts?.[0].length)h+=`<div class="e">${g.parts[0].map((x,i)=>`${i+1}. ${g.N===4?'Viertel':'Halbzeit'} <b>${esc(x)}:${esc(g.parts[1][i]??0)}</b>`).join('<br>')}</div>`;
+  if(m&&!g.odds&&!E.market(g,m))h+='<div class="t" style="margin-bottom:6px">Nur grob geschätzt, ohne Quoten</div>';
   h+=s.length?s.map(card).join(''):m?.late?'<div class="t">Fast vorbei, dafür gibt es keinen Schein mehr.</div>':'';
-  if(OA[g.league]&&get('key',''))h+=`<button class="u" data-q="${esc(g.league)}">Tipico-Quoten holen</button>`;
+  if(oa(g)&&get('key',''))h+=`<button class="u" data-q="${oa(g)}">Tipico-Quoten holen</button>`;
   if(live&&g.stats.length)h+=`<div class="a">${g.stats.map(x=>`<b>${esc(x[1])}</b><span class="t">${x[0]}</span><b>${esc(x[2])}</b>`).join('')}</div>`;
   return`<div class="b">${h}</div>`;
 }
 function pay(){
   if(!cur||!$('pay'))return;
-  const v=parseFloat(String(typed[cur.id]??'').replace(',','.')),R=cur.S.legs.map(real),all=R.every(Boolean),est=cur.S.legs.reduce((a,l)=>a*Math.max(1.01,.94/l.p),1),Q=v>1?v:all?R.reduce((a,b)=>a*b,1):est,sure=v>1||all;
+  const v=parseFloat(String(typed[cur.id]??'').replace(',','.')),R=cur.S.legs.map(real),all=R.every(Boolean),est=cur.S.legs.reduce((a,l)=>a*(real(l)||other(l)?.q[l.c]||Math.max(1.01,.94/l.p)),1),Q=v>1?v:all?R.reduce((a,b)=>a*b,1):est,sure=v>1||all;
   $('pay').textContent=(sure?'':'ca. ')+eur(stake*Q);
   $('say').textContent=!sure?'Trag die Quote von Tipico ein, dann stimmt der Betrag genau.':Q*cur.S.p>=1?'Gute Quote für diese Chance.':'Zu niedrig für diese Chance. Fair wäre ab '+q(cur.S.p)+'.';
   $('quote').placeholder=z(Q);
@@ -157,7 +165,7 @@ function bilanz(){
 }
 function row(g){
   const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null;
-  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
+  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${l&&!o?`<span class="tip">${esc(g.league)}</span>`:''}${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
 }
 function draw(){
   $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
@@ -165,8 +173,10 @@ function draw(){
   keyUI();
   if(tab==='bilanz'){$('kombi').innerHTML='';cur=null;$('list').innerHTML=bilanz();return}
   const now=Date.now(),A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>now-9e5)).sort((a,b)=>a.start-b.start);
-  const V=A.filter(g=>tab==='live'?g.state==='in':g.sport===tab&&(g.league!=='all'||g.odds)),none=tab==='live'&&!V.length;
-  if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>now).slice(0,8));
+  let V=A.filter(g=>g.state==='in').sort(order);
+  if(tab!=='live'){const P=A.filter(g=>g.sport===tab&&g.state==='pre').sort(order).slice(0,60);V=[...V.filter(g=>g.sport===tab&&g.pop),...P.sort((a,b)=>a.start-b.start)]}
+  const none=tab==='live'&&!V.length;
+  if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>now).sort(order).slice(0,8));
   bestCard(tab==='live'?V:V.filter(g=>g.state==='pre'&&g.start>now));
   $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(row).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
 }
@@ -176,14 +186,14 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.s){const v=$('k').value.trim();if(v){put('key',v);keyOpen=false;note='Gespeichert. Tippe auf ein Spiel und dann auf „Tipico-Quoten holen“.'}}
+  if(d.s){const v=$('k').value.trim();if(v){put('key',v);keyOpen=false;note='';for(const k in asked)delete asked[k];cur?.S.legs.forEach(l=>auto(l.g))}}
   document.activeElement?.blur?.();
   if(d.q)return void quotes(d.q);
   if(d.k){kind=+d.k;put('kind',kind)}
   if(d.e){stake=+d.e;put('stake',stake)}
   if(d.o)keyOpen=true;
   if(d.t){tab=d.t;chosen=true;open=null;note=''}
-  if(d.g)open=open===d.g?null:d.g;
+  if(d.g){open=open===d.g?null:d.g;const g=games.get(open);if(g){details(g,25e3).then(draw);auto(g)}}
   draw();
 });
 let full=Date.now();
