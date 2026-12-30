@@ -62,6 +62,8 @@ function detail(g,d){
   const M=k=>(m.odds?.markets||[]).find(x=>x.key===k)?.rows,w=M(g.sport==='soccer'?'1x2':'ml'),o=M('ou');
   const a=row(w,x=>+x.home>1&&+x.away>1),t=row(o,x=>line(x.line)>0&&+x.over>0&&+x.under>0);
   g.odds=a?norm(inv1(a.home),inv1(a.draw),inv1(a.away),g.sport,t?line(t.line):null,t&&hk(t.over),t&&hk(t.under)):null;
+  // Basketball ohne Siegquote: Chance aus dem Handicap (plus heißt Heimteam ist Favorit)
+  if(!g.odds&&g.sport!=='soccer'){const y=row(M('ah'),x=>String(x.line??'')!==''&&line(x.line)!=null&&+x.home>0&&+x.away>0);if(y){const h=cdf((line(y.line)+12*inv(fair([hk(y.home),hk(y.away)])[0]))/12);g.odds={h,d:0,a:1-h,line:t?line(t.line):null,over:t?fair([hk(t.over),hk(t.under)])[0]:.5}}}
   if(g.state==='in'){const l=row(w,x=>second(x,'home')>1&&second(x,'away')>1);g.lv=null;if(l){const f=norm(inv1(second(l,'home')),inv1(second(l,'draw')),inv1(second(l,'away')),g.sport);g.lv={...f,q:{h:second(l,'home'),d:second(l,'draw'),a:second(l,'away')},by:l.company}}}
   const I=(m.incidents||[]).slice().sort((x,y)=>x.time-y.time),R=I.filter(x=>/red/i.test(x.type));g.red=['home','away'].map(k=>R.filter(x=>x.side===k).length);
   g.ev=I.filter(x=>x.is_goal||R.includes(x)).map(x=>[x.time+"'",x.is_goal?'Tor':'Rot',x.player||'',x.side==='away'?1:0]);
@@ -70,6 +72,9 @@ function detail(g,d){
   if(m.status==='finished'){g.done=true;g.state='post';g.hs=+m.home_score||0;g.as=+m.away_score||0;if(/extra|penal|AET/i.test(m.status_text||'')||m.home_shootout_score!=null)g.period=3}
   return true;
 }
+const words=n=>String(n).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(city|united|town|real|club|state|university|women|college)$/.test(w));
+const women=n=>/\bwomen|\(w\)|\bw$/i.test(n);
+const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase()||women(a)===women(b)&&words(a).some(w=>words(b).includes(w));
 const pois=(l,n)=>{const r=[Math.exp(-l)];for(let k=1;k<=n;k++)r.push(r[k-1]*l/k);return r};
 function grid(lh,la,hs=0,as=0,rho=0){
   const a=pois(lh,12),b=pois(la,12),r={h:0,d:0,a:0,btts:0,top:0,sc:'',tot:Array(40).fill(0)};
@@ -143,6 +148,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{TOP,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{TOP,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;

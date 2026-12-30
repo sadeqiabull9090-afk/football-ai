@@ -14,24 +14,42 @@ async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:3},
 // Ein Tag geht von 7 Uhr bis 7 Uhr, damit Nachtspiele zum Abend gehören
 const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date(t-7*H)),utc=t=>new Date(t).toISOString().slice(0,10);
 
+function tip(g){
+  if(Date.now()>=g.start)return;
+  const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3)})),o=Object.fromEntries(Object.entries(g.odds).map(([k,v])=>[k,v==null?v:+v.toFixed(4)]));
+  if(p.length){G[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,h:g.hslug,n:g.home+' – '+g.away,l:g.league,o,p};note('Tipp')}else note('kein Tipp ab 55 %');
+}
+// Zweite Quelle für Quoten. SportScore zeigt bei Teams, die sich öfter treffen, manchmal ein altes Spiel.
+const boards={},ET=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(t)).replace(/-/g,'');
+async function espn(g){
+  const k=g.sport==='soccer'?'soccer/all':g.nba?'basketball/nba':/^National Collegiate|NCAA.*\bMen/i.test(g.league)?'basketball/mens-college-basketball':null;if(!k)return null;
+  const u=`https://site.api.espn.com/apis/site/v2/sports/${k}/scoreboard?dates=${ET(g.start)}&limit=500${k.includes('college')?'&groups=50':''}`;
+  const L=await(boards[u]??=fetch(u,{signal:AbortSignal.timeout(2e4)}).then(r=>r.ok?r.json():{}).then(j=>(j.events||[]).map(e=>E.parse(e,g.sport,k)).filter(Boolean)).catch(()=>[]));
+  const f=L.filter(x=>x.odds&&Math.abs(x.start-g.start)<9e5&&E.same(x.home,g.home)&&E.same(x.away,g.away));return f.length===1?f[0]:null;
+}
 // 1. Tippen
+T.tried??={};for(const k in T.tried)if(T.tried[k]<now-48*H)delete T.tried[k];
 const list=new Map();let lists=0;
-for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+4*H)])){
+for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+20*H)])){
   const j=await get('v1/fixtures/',{sport:name(s),status:'upcoming',date:d,limit:200});if(j)lists++;
   for(const m of j?.matches||[]){const g=E.ss(m,s);if(g&&g.state==='pre')list.set(g.id,g)}
 }
-await pool([...list.values()].filter(g=>g.start>now&&g.start<now+4*H&&(!G[g.id]||g.start<now+H)),async g=>{
+await pool([...list.values()].filter(g=>g.start>now&&g.start<now+20*H&&(G[g.id]?g.start<now+H:!T.tried[g.id]||T.tried[g.id]<now-(g.start<now+4*H?.4:3)*H)),async g=>{
+  T.tried[g.id]=now;
   const d=await get('widget/match/',{sport:name(g.sport),slug:g.slug});
+  if(!(d?.match?.status==='upcoming'&&E.detail(g,d)&&g.odds)){const o=(await espn(g))?.odds;if(o){g.odds=o;return tip(g)}}
   const no=!d?'keine Details':d.match?.status!=='upcoming'?'Status '+d.match?.status:!E.detail(g,d)?'anderes Spiel':!g.odds?'keine Quoten':Date.now()>=g.start?'schon gestartet':'';
   if(no){note(no);if(g.pop)console.log('ohne Tipp:',g.home,'-',g.away,'|',g.league,'|',no,'|',new Date(g.start).toISOString(),d?.match?.time||'',(d?.match?.odds?.markets||[]).map(m=>m.key+':'+Object.keys(m.rows?.[0]||{})).join(' '));return}
-  const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3)}));
-  if(p.length)G[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,n:g.home+' – '+g.away,l:g.league,p};
+  tip(g);
 });
 // 2. Prüfen
 await pool(Object.entries(G).filter(([,x])=>!x.r&&x.t<now-1.7*H&&x.t>now-72*H),async([id,x])=>{
   const g={id,slug:x.u,sport:x.s,start:x.t,state:'post',home:'',away:'',hs:0,as:0,period:2,red:[0,0],ev:[],stats:[]};
   const d=await get('widget/match/',{sport:name(x.s),slug:x.u});
-  if(d&&E.detail(g,d)&&g.done){x.r=g.hs+':'+g.as;for(const y of x.p)y.ok=E.grade(y.c,g)}
+  if(!(d&&E.detail(g,d)&&g.done)&&x.h){ // sonst in der Tagesliste nachsehen
+    const j=await get('v1/fixtures/',{sport:name(x.s),date:utc(x.t),team:x.h,limit:20}),m=(j?.matches||[]).map(m=>E.ss(m,x.s)).find(m=>m?.id===id&&m.done);if(m)Object.assign(g,{done:true,hs:m.hs,as:m.as,period:m.period});
+  }
+  if(g.done){x.r=g.hs+':'+g.as;for(const y of x.p)y.ok=E.grade(y.c,g)}
 });
 // 3. Tageslisten und Bilanz
 const by={};for(const x of Object.values(G))(by[day(x.t)]??=[]).push(x);

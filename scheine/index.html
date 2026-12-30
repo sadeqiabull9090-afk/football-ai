@@ -39,7 +39,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=8"></script>
+<script src="engine.js?v=9"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -50,6 +50,7 @@ let games=new Map(),tab='live',open=null,first=true,failed=false,last=0,chosen=f
 let tips=get('tips',{}),stake=get('stake',5),kind=get('kind',1),typed={},tq={},cur=null,keyOpen=false,note='';
 
 /* ---------- Laden ---------- */
+let srv={},srvAt=0;
 const seen={}; // Details je Spiel: Zeitpunkt der letzten Abfrage
 const etDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).replace(/-/g,'');
 async function json(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
@@ -64,10 +65,12 @@ async function list(sport,par){
   return ids;
 }
 async function details(g,max){ // max: so alt dürfen die Details sein
-  if(!g||Date.now()-(seen[g.id]||0)<max)return;seen[g.id]=Date.now();
-  try{const d=await json(`${SS}widget/match/?`+new URLSearchParams({sport:g.sport==='soccer'?'football':g.sport,slug:g.slug})),t=games.get(g.id)||g;if(E.detail(t,d))remember(t)}catch{seen[g.id]=Date.now()-max+3e4}
+  if(!g)return;const O=srv[g.id]?.o;if(O&&!g.odds)g.odds=O;
+  if(g.state==='pre'&&O&&g.id!==open)return;
+  if(Date.now()-(seen[g.id]||0)<max)return;seen[g.id]=Date.now();
+  try{const d=await json(`${SS}widget/match/?`+new URLSearchParams({sport:g.sport==='soccer'?'football':g.sport,slug:g.slug})),t=games.get(g.id)||g;if(E.detail(t,d)){t.odds??=O||null;remember(t)}}catch{seen[g.id]=Date.now()-max+3e4}
 }
-async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:6},async()=>{while(q.length){await f(q.shift())}}))}
+async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:3},async()=>{while(q.length){await f(q.shift())}}))}
 function remember(g){
   const T=tips[g.id];
   if(g.state==='pre'&&g.odds&&g.start>Date.now()){const x=E.slips(g);if(x.length)tips[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,n:g.home+' – '+g.away,p:x.map(y=>({c:y.c,x:y.text,p:y.p}))}}
@@ -99,8 +102,7 @@ async function load(full){
 const OAK=[['England',/^(english )?premier league$/i,'soccer_epl'],['England',/championship/i,'soccer_efl_champ'],['Germany',/2\.? ?bundesliga|bundesliga 2/i,'soccer_germany_bundesliga2'],['Germany',/bundesliga/i,'soccer_germany_bundesliga'],['Germany',/pokal/i,'soccer_germany_dfb_pokal'],['Spain',/^(spanish )?la ?liga$|primera/i,'soccer_spain_la_liga'],['Italy',/serie a/i,'soccer_italy_serie_a'],['France',/ligue 1/i,'soccer_france_ligue_one'],['Scotland',/premiership/i,'soccer_spl'],['Portugal',/primeira/i,'soccer_portugal_primeira_liga'],['',/uefa champions league$/i,'soccer_uefa_champs_league'],['',/uefa europa league$/i,'soccer_uefa_europa_league'],['United States',/National Basketball Association|^NBA$/i,'basketball_nba'],['United States',/NCAA/i,'basketball_ncaab'],['',/euroleague/i,'basketball_euroleague']];
 const oa=g=>OAK.find(x=>(!x[0]||x[0]===g.country)&&x[1].test(g.league)&&x[2].startsWith(g.sport))?.[2]||(g.state==='in'?'upcoming':null),asked={};
 function auto(g){const k=oa(g);if(!k||!get('key','')||real(g)||Date.now()-(asked[k]||0)<(k==='upcoming'?18e5:9e5))return;quotes(k,true)}
-const words=n=>String(n).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(city|united|town|real|club|state)$/.test(w));
-const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase()||words(a).some(w=>words(b).includes(w));
+const same=E.same;
 async function quotes(k,quiet){
   asked[k]=Date.now();if(!quiet){note='Quoten werden geholt …';keyUI()}
   try{
@@ -161,7 +163,6 @@ function bestCard(gs){
   pay();
 }
 // Tipps, die der Server rund um die Uhr abgibt und prüft
-let srv={},srvAt=0;
 async function server(){
   if(Date.now()-srvAt<3e5)return;srvAt=Date.now();
   try{srv=(await json('https://raw.githubusercontent.com/sadeqiabull9090-afk/football-ai/scheine-daten/tipps.json')).games||{};draw()}catch{srvAt=Date.now()-24e4}
@@ -213,8 +214,8 @@ document.addEventListener('click',e=>{
   draw();
 });
 let full=Date.now();
-const tick=()=>{if(document.hidden)return;const f=failed||Date.now()-full>6e5;if(f)full=Date.now();load(f)};
+const tick=()=>{if(document.hidden)return;server();const f=failed||Date.now()-full>6e5;if(f)full=Date.now();load(f)};
 setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
-draw();load(true);server();
+draw();server().then(()=>load(true));
 }
 </script></body></html>
