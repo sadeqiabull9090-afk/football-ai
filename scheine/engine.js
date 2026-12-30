@@ -129,10 +129,12 @@ function picks(g){
   return out;
 }
 const near=(a,t)=>a.reduce((x,y)=>!x||Math.abs(y.p-t)<Math.abs(x.p-t)?y:x,null);
-function slips(g){const a=picks(g),out=[];for(const t of[.8,.62,.42]){const R=a.filter(x=>!out.some(o=>o.f===x.f));let c=near(R,t);if(c&&c.p<.35){c=near(R.filter(x=>x.f===c.f),.8);if(c.p>=.5){out.push(c);continue}}if(c&&Math.abs(c.p-t)<.16)out.push(c)}if(!out.length&&a.length)out.push(a.reduce((x,y)=>y.p>x.p?y:x));return out.sort((x,y)=>y.p-x.p)}
+// Bis zu drei Tipps aus verschiedenen Wettarten, immer der wahrscheinlichste zuerst, nie unter 55 %
+function slips(g){const a=picks(g).sort((x,y)=>y.p-x.p),out=[];for(const c of a)if(c.p>=(out.length?.55:.5)&&!out.some(o=>o.f===c.f))out.push(c);return out.slice(0,3)}
+const TOP=.85;
 // Höchste Chance über alle Spiele, höchstens ein Tipp je Spiel
 function best(gs,n){
-  const L=gs.filter(g=>!g.guess||g.odds||g.lv).map(g=>near(picks(g).filter(x=>x.p>=.65&&x.p<=.9),.9)).filter(Boolean),K=L.filter(l=>l.g.odds),U=(K.length>=(n>1?2:1)?K:L).sort((a,b)=>b.p-a.p).slice(0,n);
+  const L=gs.filter(g=>!g.guess||g.odds||g.lv).map(g=>near(picks(g).filter(x=>x.p>=.65&&x.p<=.95),.95)).filter(Boolean),K=L.filter(l=>l.g.odds),U=(K.length>=(n>1?2:1)?K:L).sort((a,b)=>b.p-a.p).slice(0,n);
   return U.length<(n>1?2:1)?null:{legs:U,p:U.reduce((s,l)=>s*l.p,1),rough:U.some(l=>!l.g.odds)};
 }
 // 1 richtig, 0 falsch, null zählt nicht (Verlängerung, Gleichstand mit der Linie)
@@ -141,6 +143,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{TOP,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;

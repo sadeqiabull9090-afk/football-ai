@@ -25,7 +25,7 @@ nav button[aria-pressed=true]{background:var(--sky)}
 .g>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0}
 .g+.g{border-top:1px solid var(--soft)}
 .n{display:block;font-weight:600}.tip{display:block;font-size:15px;color:var(--mute);margin-top:2px}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
-.b{padding-bottom:18px}
+.b{padding-bottom:18px}h3{font-size:18px;margin:18px 0 0}
 .v{display:flex;justify-content:space-between;gap:8px;font-size:15px}.v b{display:block;font-size:24px}.v span:nth-child(2):not(:last-child){text-align:center}.v span:last-child{text-align:right}
 .o{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:6px 0}.o i:nth-child(1){background:var(--sky)}.o i:nth-child(2){background:var(--mute);opacity:.5}.o i:nth-child(3){background:var(--hot)}
 .e{padding:8px 0;font-size:16px}
@@ -39,7 +39,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=6"></script>
+<script src="engine.js?v=7"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -160,12 +160,19 @@ function bestCard(gs){
 }
 function bilanz(){
   const D=Object.values(tips).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
+  const H=P.filter(p=>p.p>=E.TOP);
   if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Die App merkt sich vor dem Anpfiff alle Scheine und prüft sie nach dem Spiel selbst. Öffne sie dafür einmal am Tag.</p>';
-  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.</div>`+D.slice(0,60).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}</div>`+D.slice(0,60).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
 }
 function row(g){
   const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null;
   return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${l&&!o?`<span class="tip">${esc(g.league)}</span>`:''}${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
+}
+// Spiele mit sehr hoher Chance zuerst
+function rows(V){
+  if(tab==='live')return V.map(row).join('');
+  const T=V.filter(g=>g.state==='pre'&&g.odds&&E.slips(g)[0]?.p>=E.TOP).sort((a,b)=>E.slips(b)[0].p-E.slips(a)[0].p),R=V.filter(g=>!T.includes(g));
+  return(T.length?`<h3>Top-Tipps ab ${E.TOP*100} %</h3>`+T.map(row).join('')+(R.length?'<h3>Weitere Spiele</h3>':''):'')+R.map(row).join('');
 }
 function draw(){
   $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
@@ -178,7 +185,7 @@ function draw(){
   const none=tab==='live'&&!V.length;
   if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>now).sort(order).slice(0,8));
   bestCard(tab==='live'?V:V.filter(g=>g.state==='pre'&&g.start>now));
-  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(row).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
+  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+rows(V)||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='quote'&&cur){typed[cur.id]=e.target.value;pay()}
