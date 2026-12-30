@@ -5,12 +5,12 @@ new Function('module',fs.readFileSync(new URL('./engine.js',import.meta.url),'ut
 const E=mod.exports,read=(f,d)=>{try{return JSON.parse(fs.readFileSync(`${OUT}/${f}`,'utf8'))}catch(e){if(e.code==='ENOENT')return d;throw e}};
 fs.mkdirSync(`${OUT}/tage`,{recursive:true});
 const T=read('tipps.json',{games:{}}),G=T.games,days=read('bilanz.json',{}),now=Date.now(),H=36e5;
-const name=s=>s==='soccer'?'football':s;let bad=0,calls=0;
+const name=s=>s==='soccer'?'football':s;let bad=0,calls=0;const why={},note=k=>why[k]=(why[k]||0)+1;
 async function get(p,q){
-  for(let i=0;i<2;i++){calls++;try{const r=await fetch(API+p+'?'+new URLSearchParams(q),{headers:{accept:'application/json'},signal:AbortSignal.timeout(15e3)});if(r.ok)return await r.json();if(r.status===404)return null}catch{}await new Promise(r=>setTimeout(r,1500))}
+  for(let i=0;i<3;i++){calls++;try{const r=await fetch(API+p+'?'+new URLSearchParams(q),{headers:{accept:'application/json'},signal:AbortSignal.timeout(15e3)});if(r.ok)return await r.json();note('HTTP '+r.status);if(r.status===404)return null}catch(e){note(e.name)}await new Promise(r=>setTimeout(r,2000*(i+1)))}
   bad++;return null;
 }
-async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:5},async()=>{while(q.length)await f(q.shift())}))}
+async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:3},async()=>{while(q.length)await f(q.shift())}))}
 // Ein Tag geht von 7 Uhr bis 7 Uhr, damit Nachtspiele zum Abend gehören
 const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date(t-7*H)),utc=t=>new Date(t).toISOString().slice(0,10);
 
@@ -22,7 +22,8 @@ for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+4
 }
 await pool([...list.values()].filter(g=>g.start>now&&g.start<now+4*H&&(!G[g.id]||g.start<now+H)),async g=>{
   const d=await get('widget/match/',{sport:name(g.sport),slug:g.slug});
-  if(!d||d.match?.status!=='upcoming'||!E.detail(g,d)||!g.odds||Date.now()>=g.start)return;
+  const no=!d?'keine Details':d.match?.status!=='upcoming'?'Status '+d.match?.status:!E.detail(g,d)?'anderes Spiel':!g.odds?'keine Quoten':Date.now()>=g.start?'schon gestartet':'';
+  if(no){note(no);if(g.pop)console.log('ohne Tipp:',g.home,'-',g.away,'|',g.league,'|',no,'|',new Date(g.start).toISOString(),d?.match?.time||'',(d?.match?.odds?.markets||[]).map(m=>m.key+':'+Object.keys(m.rows?.[0]||{})).join(' '));return}
   const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3)}));
   if(p.length)G[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,n:g.home+' – '+g.away,l:g.league,p};
 });
@@ -43,5 +44,5 @@ for(const[d,a]of Object.entries(by)){
 }
 for(const id in G)if(G[id].t<now-5*24*H)delete G[id];
 T.updated=now;fs.writeFileSync(`${OUT}/tipps.json`,JSON.stringify(T));fs.writeFileSync(`${OUT}/bilanz.json`,JSON.stringify(days,null,1));
-console.log(`Kommende Spiele ${list.size}, gespeichert ${Object.keys(G).length}, geprüft ${Object.values(G).filter(x=>x.r).length}, Abfragen ${calls}, Fehler ${bad}`);
+console.log(`Kommende Spiele ${list.size}, gespeichert ${Object.keys(G).length}, geprüft ${Object.values(G).filter(x=>x.r).length}, Abfragen ${calls}, Fehler ${bad}`,JSON.stringify(why));console.log('Listen',[...list.values()].reduce((o,g)=>(o[g.sport+' '+utc(g.start)]=(o[g.sport+' '+utc(g.start)]||0)+1,o),{}));
 if(!lists){console.error('Datenquelle nicht erreichbar');process.exit(1)}
