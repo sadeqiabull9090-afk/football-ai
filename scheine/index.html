@@ -9,14 +9,14 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;overflow-x:clip}
 main{max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}
-nav button{all:unset;box-sizing:border-box;text-align:center;min-height:44px;line-height:44px;border-radius:11px;font-weight:600;font-size:16px;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}
+nav button{all:unset;box-sizing:border-box;text-align:center;min-height:44px;line-height:44px;border-radius:11px;font-weight:600;font-size:15px;padding:0 6px;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--sky)}
 :focus-visible{outline:3px solid var(--hot)!important}
 .g>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0}
 .g+.g{border-top:1px solid var(--soft)}
 .t{color:var(--mute);font-size:15px}.live{color:var(--hot);font-weight:700}
-.n{display:block;font-weight:600}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
+.n{display:block;font-weight:600}.tip{display:block;font-size:15px;color:var(--mute);margin-top:2px}.big{font-size:52px;font-weight:700;line-height:1.1}.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
 .b{padding-bottom:16px}
 .c{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 .c b{font-size:18px;line-height:1.25}.p{font-size:30px;font-weight:700;grid-row:span 2}.c .t{grid-column:1}
@@ -29,7 +29,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 <nav id="nav"></nav><div id="kombi"></div><div id="list" aria-live="off"></div>
 <footer><span id="upd"></span>Geschätzte Chancen, keine Garantie. Ab 18.<br>Hilfe bei Spielsucht: 0800 1372700</footer>
 </main>
-<script src="engine.js?v=3"></script>
+<script src="engine.js?v=4"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -37,15 +37,19 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SITE='https://site.api.espn.com/apis/site/v2/sports/',CORE='https://sports.core.api.espn.com/v2/sports/';
 const L=[['soccer','ger.1'],['soccer','ger.2'],['soccer','ger.dfb_pokal'],['soccer','eng.1'],['soccer','eng.2'],['soccer','esp.1'],['soccer','ita.1'],['soccer','fra.1'],['soccer','ned.1'],['soccer','por.1'],['soccer','tur.1'],['soccer','uefa.champions'],['soccer','uefa.europa'],['soccer','uefa.europa.conf'],['basketball','nba'],['basketball','mens-college-basketball']],ALL=['soccer','all'];
 let games=new Map(),tab='live',open=null,first=true,failed=false,last=0,chosen=false,busy=false;
+let tips={};try{tips=JSON.parse(localStorage.getItem('sa_tips'))||{}}catch{}
 let mem={};try{mem=JSON.parse(localStorage.getItem('sa_pre'))||{}}catch{}
-const day=n=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+n*864e5)).replace(/-/g,'');
+const etDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).replace(/-/g,''),day=n=>etDay(Date.now()+n*864e5);
 async function json(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
 async function league([s,k],d){
   const j=await json(`${SITE}${s}/${k}/scoreboard?dates=${d}&limit=300`);
   for(const e of j.events||[]){const g=E.parse(e,s,k);if(!g)continue;if(k==='all'){const old=games.get(g.id);if(old&&old.league!=='all')continue}
     if(g.state==='pre'&&g.odds)mem[g.id]={o:g.odds,t:Date.now()};
     if(g.state==='in')g.odds=mem[g.id]?.o||null;
-    g.sure=!!g.odds;games.set(g.id,g)}
+    games.set(g.id,g);
+    const T=tips[g.id];
+    if(g.state==='pre'&&g.odds&&g.start>Date.now()){const x=E.slips(g);if(x.length)tips[g.id]={t:g.start,s,k,n:g.home+' – '+g.away,p:x.map(y=>({c:y.c,x:y.text,p:y.p}))}}
+    else if(T&&!T.r&&g.done){T.r=g.hs+':'+g.as;T.p.forEach(y=>y.ok=E.grade(y.c,g))}}
 }
 async function closing(g){
   if(g.odds||g.league==='all'||mem[g.id]?.x>Date.now()-6e5)return;
@@ -57,12 +61,14 @@ async function load(full){
   const jobs=[];
   if(full)for(const l of L)for(const d of[day(0),day(1)])jobs.push(league(l,d));
   else{const now=Date.now(),k=new Set([...games.values()].filter(g=>g.league!=='all').filter(g=>g.state==='in'||(g.state==='pre'&&g.start<now)).map(g=>g.sport+'|'+g.league));for(const x of k)jobs.push(league(x.split('|'),day(0)))}
+  if(full){const o=new Set(Object.values(tips).filter(t=>!t.r&&t.t<Date.now()-54e5&&t.t>Date.now()-5*864e5&&etDay(t.t)!==day(0)).map(t=>t.s+'|'+t.k+'|'+etDay(t.t)));for(const x of o){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}}
   if(full||tab==='live')jobs.push(league(ALL,day(0)));
   const r=await Promise.allSettled(jobs);
   if(jobs.length){failed=r.every(x=>x.status==='rejected');if(!failed)last=Date.now()}
   await Promise.all([...games.values()].filter(g=>g.state==='in').map(closing));
   for(const k in mem)if(Date.now()-mem[k].t>3*864e5)delete mem[k];
-  try{localStorage.setItem('sa_pre',JSON.stringify(mem))}catch{}
+  for(const k in tips)if(Date.now()-tips[k].t>(tips[k].r?60:5)*864e5)delete tips[k];
+  try{localStorage.setItem('sa_pre',JSON.stringify(mem));localStorage.setItem('sa_tips',JSON.stringify(tips))}catch{}
   if(first){first=false;if(!chosen&&![...games.values()].some(g=>g.state==='in'))tab='soccer'}
   busy=false;draw();
 }
@@ -73,14 +79,21 @@ function body(g){
   const s=E.slips(g),a=g.state==='in'?g.stats:[];
   return`<div class="b">${s.length?(g.odds?'':'<div class="t">Nur grob geschätzt</div>')+s.map(card).join(''):`<div class="t">Für dieses Spiel gibt es gerade keinen Schein.</div>`}${a.length?`<div class="a">${a.map(x=>`<b>${esc(x[1])}</b><span class="t">${x[0]}</span><b>${esc(x[2])}</b>`).join('')}</div>`:''}</div>`;
 }
+function bilanz(){
+  const D=Object.values(tips).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
+  if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Die App merkt sich vor dem Anpfiff alle Scheine und prüft sie nach dem Spiel selbst. Öffne sie dafür einmal am Tag.</p>';
+  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.</div>`+D.slice(0,60).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+}
+const top1=g=>{const s=g.odds&&g.state==='pre'?E.slips(g)[0]:null;return s?`<span class="tip">${esc(s.text)}</span>`:''};
 function draw(){
-  $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  if(tab==='bilanz'){$('kombi').innerHTML='';$('list').innerHTML=bilanz();return}
   const A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>Date.now()-9e5)).sort((a,b)=>a.start-b.start);
   const V=A.filter(g=>tab==='live'?g.state==='in':g.sport===tab&&g.league!=='all'),none=tab==='live'&&!V.length;
   if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>Date.now()).slice(0,8));
   const K=tab==='live'?null:E.combo(A.filter(g=>g.sport===tab&&g.state==='pre'&&g.start>Date.now()));
   $('kombi').innerHTML=K?`<div class="k"><h2><span>Kombi-Schein</span><span>${pc(K.p)}</span></h2>${K.legs.map(l=>`<div><b>${esc(l.text)}</b><small>${esc(l.g.home)} – ${esc(l.g.away)}</small></div>`).join('')}<small>Ab Gesamtquote ${q(K.p)}</small></div>`:'';
-  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(g=>{const o=open===g.id,l=g.state==='in';return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span></span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:''}</span></button>${o?body(g):''}</div>`}).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
+  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(g=>{const o=open===g.id,l=g.state==='in';return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${o?'':top1(g)}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:o||!top1(g)?'':pc(E.slips(g)[0].p)}</span></button>${o?body(g):''}</div>`}).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
   $('upd').textContent=last?'Stand '+new Date(last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr. ':'';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tab=b.dataset.t;chosen=true;open=null}else open=open===b.dataset.g?null:b.dataset.g;draw()});
