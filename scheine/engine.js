@@ -28,7 +28,7 @@ function parse(e,sport,league){
   const rec=t=>(t.records?.find(r=>/total|overall/i.test((r.type||'')+(r.name||'')))||t.records?.[0])?.summary?.split('-').map(Number);
   return{id:String(e.id),sport,league,state,start:Date.parse(e.date),home:H.team?.shortDisplayName||H.team?.displayName,away:A.team?.shortDisplayName||A.team?.displayName,
     hs:+H.score||0,as:+A.score||0,period:+st.period||0,sec:+st.clock||0,
-    clock:/HALFTIME/.test(st.type.name||'')?'Pause':sport==='soccer'?(st.displayClock||'Live'):'Q'+st.period+' '+(st.displayClock||''),half:/HALFTIME/.test(st.type.name||''),
+    clock:/HALFTIME/.test(st.type.name||'')?'Pause':sport==='soccer'?(st.displayClock||'Live'):(league==='nba'?'Q':'H')+st.period+' '+(st.displayClock||''),half:/HALFTIME/.test(st.type.name||''),
     red:[red(H),red(A)],rec:[rec(H),rec(A)],odds:state==='pre'?boardOdds((c.odds||[]).find(Boolean),sport):null,
     stats:NAMES.map(([k,n])=>[n,stat(H,k),stat(A,k)]).filter(x=>x[1]!=null&&x[2]!=null)};
 }
@@ -55,23 +55,23 @@ function rough(g){ // ohne Quoten: Bilanz der Teams, stark gedämpft
 const cdf=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p};
 const inv=p=>{let a=-4,b=4;for(let i=0;i<40;i++){const m=(a+b)/2;cdf(m)<p?a=m:b=m}return(a+b)/2};
 function picks(g){
-  const out=[],add=(f,text,p)=>{if(p>=.25&&p<=.93)out.push({f,text,p,g})},live=g.state==='in';
+  const out=[],MARKET={w:'Sieger',t:'Über/Unter',b:'Beide Teams treffen'},add=(f,text,p,m)=>{if(p>=.25&&p<=.93)out.push({f,text,p,g,m:m||MARKET[f]})},live=g.state==='in';
   if(g.sport==='soccer'){
     if(live&&g.period>2)return out;
-    let l=g.odds?rates(g.odds):rough(g);if(!l)return out;
+    let l=g.odds?rates(g.odds):rough(g)||(live?[1.45,1.2]:null);if(!l)return out;
     if(live){const min=g.half?45:Math.min(90,g.sec/60);if(min>=88)return out;const f=(94-min)/94,[rh,ra]=g.red;l=[l[0]*f*.65**rh*1.25**ra,l[1]*f*.65**ra*1.25**rh]}
     const r=grid(l[0],l[1],g.hs,g.as);
     add('w','Sieg '+g.home,r.h);add('w','Sieg '+g.away,r.a);
-    add('w',g.home+' oder Unentschieden',r.h+r.d);add('w',g.away+' oder Unentschieden',r.a+r.d);
-    for(const x of[1.5,2.5,3.5,4.5,5.5,6.5]){const o=over(r,x),n=String(x).replace('.',',');if(x>g.hs+g.as){add('t','Über '+n+' Tore',o);add('t','Unter '+n+' Tore',1-o)}}
-    if(!(g.hs&&g.as)){add('b','Beide treffen',r.btts);add('b','Nicht beide treffen',1-r.btts)}
+    add('w',g.home+' oder Unentschieden',r.h+r.d,'Doppelte Chance 1X');add('w',g.away+' oder Unentschieden',r.a+r.d,'Doppelte Chance X2');
+    const now=g.hs+g.as;for(const x of[1.5,2.5,3.5,4.5]){if(live?x>now+2:x>3.5)continue;const o=over(r,x),n=String(x).replace('.',',');if(x>g.hs+g.as){add('t','Über '+n+' Tore',o);add('t','Unter '+n+' Tore',1-o)}}
+    if(!(g.hs&&g.as)){add('b','Beide treffen: Ja',r.btts);add('b','Beide treffen: Nein',1-r.btts)}
   }else{
     const e=g.odds?null:rough(g);if(!g.odds&&e===null)return out;
     let mu=g.odds?inv(g.odds.h)*12:e*20+2.5,f=1;
-    if(live){f=g.half?.5:g.period>4?g.sec/2880:((4-g.period)*720+g.sec)/2880;if(f<.03)return out}
+    if(live){const N=g.league==='nba'?4:2,Q=N===4?720:1200;f=g.period>N?g.sec/(N*Q):((N-g.period)*Q+g.sec)/(N*Q);if(f<.03)return out}
     const sd=12*Math.sqrt(f),p=cdf((g.hs-g.as+mu*f)/sd);
     add('w','Sieg '+g.home,p);add('w','Sieg '+g.away,1-p);
-    if(g.odds?.line&&!(live&&g.period>4)){const m=g.hs+g.as+g.odds.line*f,s=18*Math.sqrt(f);for(const k of[-1,-.3,.3,1]){const x=Math.floor(m+k*s)+.5,o=1-cdf((x-m)/s),n=String(x).replace('.',',');add('t','Über '+n+' Punkte',o);add('t','Unter '+n+' Punkte',1-o)}}
+    if(g.odds?.line&&!live){const n=String(g.odds.line).replace('.',',');add('t','Über '+n+' Punkte',g.odds.over);add('t','Unter '+n+' Punkte',1-g.odds.over)}
   }
   return out;
 }
