@@ -39,7 +39,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=7"></script>
+<script src="engine.js?v=8"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -136,6 +136,8 @@ function body(g){
     if(f)h+=`<div class="e">Wahrscheinlichster Endstand: <b>${m.sc}</b><br>Tore am Ende: etwa <b>${m.total.toFixed(1).replace('.',',')}</b></div>`;
     else if(live||m.known)h+=`<div class="e">Geschätzter Endstand: <b>${m.sc}</b><br>Punkte am Ende: etwa <b>${Math.round(m.total)}</b></div>`;
   }else h+=`<div class="e">${live?(g.period>2?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Die Spielminute fehlt gerade, deshalb gibt es keine Chancen.'):Date.now()-(seen[g.id]||0)<4e3||!seen[g.id]?'Wird geladen …':'Für dieses Spiel gibt es noch keine Quoten.'}</div>`;
+  const V=live&&all()[g.id];
+  if(V)h+=`<div class="e">Vor dem Spiel getippt:<br>${V.p.map(p=>`<b>${esc(p.x)}</b> ${pc(p.p)}`).join('<br>')}</div>`;
   if(g.ev.length)h+=`<div class="e">${g.ev.map(x=>`${esc(x[0])} ${x[1]} ${esc(x[3]?g.away:g.home)}${x[2]?' ('+esc(x[2])+')':''}`).join('<br>')}</div>`;
   if(live&&g.parts?.[0].length)h+=`<div class="e">${g.parts[0].map((x,i)=>`${i+1}. ${g.N===4?'Viertel':'Halbzeit'} <b>${esc(x)}:${esc(g.parts[1][i]??0)}</b>`).join('<br>')}</div>`;
   if(m&&!g.odds&&!E.market(g,m))h+='<div class="t" style="margin-bottom:6px">Nur grob geschätzt, ohne Quoten</div>';
@@ -158,11 +160,18 @@ function bestCard(gs){
   <div class="x">${[[1,'Einzel'],[3,'Kombi']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>${S?`<div class="x">${[5,10,20].map(n=>`<button data-e="${n}" aria-pressed="${stake===n}">${n} €</button>`).join('')}<input id="stake" type="number" min="1" inputmode="decimal" aria-label="Einsatz in Euro" value="${stake}"></div><div class="h"><label for="quote">Quote bei Tipico</label><input id="quote" inputmode="decimal" autocomplete="off" value="${esc(typed[cur.id]??'')}"></div><div class="h"><span>Auszahlung</span><span class="pay" id="pay"></span></div><small id="say"></small>`:''}</div>`;
   pay();
 }
+// Tipps, die der Server rund um die Uhr abgibt und prüft
+let srv={},srvAt=0;
+async function server(){
+  if(Date.now()-srvAt<3e5)return;srvAt=Date.now();
+  try{srv=(await json('https://raw.githubusercontent.com/sadeqiabull9090-afk/football-ai/scheine-daten/tipps.json')).games||{};draw()}catch{srvAt=Date.now()-24e4}
+}
+const all=()=>({...tips,...srv});
 function bilanz(){
-  const D=Object.values(tips).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
+  const W=Object.values(all()).filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=Object.values(all()).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
   const H=P.filter(p=>p.p>=E.TOP);
-  if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Die App merkt sich vor dem Anpfiff alle Scheine und prüft sie nach dem Spiel selbst. Öffne sie dafür einmal am Tag.</p>';
-  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}</div>`+D.slice(0,60).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+  if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Jedes Spiel mit Quoten wird vor dem Anpfiff getippt und nach dem Spiel von selbst geprüft.</p>'+(W?`<p class="t">${W} Spiele sind getippt und noch offen.</p>`:'');
+  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
 }
 function row(g){
   const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null;
@@ -178,7 +187,7 @@ function draw(){
   $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
   $('upd').textContent=last?'Stand '+new Date(last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr. ':'';
   keyUI();
-  if(tab==='bilanz'){$('kombi').innerHTML='';cur=null;$('list').innerHTML=bilanz();return}
+  if(tab==='bilanz'){server();$('kombi').innerHTML='';cur=null;$('list').innerHTML=bilanz();return}
   const now=Date.now(),A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>now-9e5)).sort((a,b)=>a.start-b.start);
   let V=A.filter(g=>g.state==='in').sort(order);
   if(tab!=='live'){const P=A.filter(g=>g.sport===tab&&g.state==='pre').sort(order).slice(0,60);V=[...V.filter(g=>g.sport===tab&&g.pop),...P.sort((a,b)=>a.start-b.start)]}
@@ -206,6 +215,6 @@ document.addEventListener('click',e=>{
 let full=Date.now();
 const tick=()=>{if(document.hidden)return;const f=failed||Date.now()-full>6e5;if(f)full=Date.now();load(f)};
 setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
-draw();load(true);
+draw();load(true);server();
 }
 </script></body></html>

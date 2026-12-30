@@ -1,0 +1,36 @@
+name: Scheine
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scheine/auto.mjs', '.github/workflows/scheine.yml']
+permissions:
+  contents: write
+concurrency:
+  group: scheine
+jobs:
+  tippen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Daten holen
+        run: |
+          if git ls-remote --exit-code origin scheine-daten >/dev/null; then
+            git clone -q --depth 1 --branch scheine-daten "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daten
+          else
+            git init -q -b scheine-daten daten
+            git -C daten remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+      - run: node scheine/auto.mjs daten
+      - name: Speichern
+        run: |
+          cd daten
+          git add -A
+          git -c user.name="Scheine" -c user.email="noreply@github.com" commit -qm "Tipps aktualisiert" || exit 0
+          git push -q origin scheine-daten

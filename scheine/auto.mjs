@@ -1,0 +1,47 @@
+// Tippt alle Spiele vor dem Anpfiff und prüft sie nach dem Abpfiff. Läuft über .github/workflows/scheine.yml
+import fs from 'node:fs';
+const OUT=process.argv[2]||'daten',API=process.env.SS_API||'https://sportscore.com/api/',mod={exports:{}};
+new Function('module',fs.readFileSync(new URL('./engine.js',import.meta.url),'utf8'))(mod);
+const E=mod.exports,read=(f,d)=>{try{return JSON.parse(fs.readFileSync(`${OUT}/${f}`,'utf8'))}catch(e){if(e.code==='ENOENT')return d;throw e}};
+fs.mkdirSync(`${OUT}/tage`,{recursive:true});
+const T=read('tipps.json',{games:{}}),G=T.games,days=read('bilanz.json',{}),now=Date.now(),H=36e5;
+const name=s=>s==='soccer'?'football':s;let bad=0,calls=0;
+async function get(p,q){
+  for(let i=0;i<2;i++){calls++;try{const r=await fetch(API+p+'?'+new URLSearchParams(q),{headers:{accept:'application/json'},signal:AbortSignal.timeout(15e3)});if(r.ok)return await r.json();if(r.status===404)return null}catch{}await new Promise(r=>setTimeout(r,1500))}
+  bad++;return null;
+}
+async function pool(a,f){const q=[...a];await Promise.all(Array.from({length:5},async()=>{while(q.length)await f(q.shift())}))}
+// Ein Tag geht von 7 Uhr bis 7 Uhr, damit Nachtspiele zum Abend gehören
+const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date(t-7*H)),utc=t=>new Date(t).toISOString().slice(0,10);
+
+// 1. Tippen
+const list=new Map();let lists=0;
+for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+4*H)])){
+  const j=await get('v1/fixtures/',{sport:name(s),status:'upcoming',date:d,limit:200});if(j)lists++;
+  for(const m of j?.matches||[]){const g=E.ss(m,s);if(g&&g.state==='pre')list.set(g.id,g)}
+}
+await pool([...list.values()].filter(g=>g.start>now&&g.start<now+4*H&&(!G[g.id]||g.start<now+H)),async g=>{
+  const d=await get('widget/match/',{sport:name(g.sport),slug:g.slug});
+  if(!d||d.match?.status!=='upcoming'||!E.detail(g,d)||!g.odds||Date.now()>=g.start)return;
+  const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3)}));
+  if(p.length)G[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,n:g.home+' – '+g.away,l:g.league,p};
+});
+// 2. Prüfen
+await pool(Object.entries(G).filter(([,x])=>!x.r&&x.t<now-1.7*H&&x.t>now-72*H),async([id,x])=>{
+  const g={id,slug:x.u,sport:x.s,start:x.t,state:'post',home:'',away:'',hs:0,as:0,period:2,red:[0,0],ev:[],stats:[]};
+  const d=await get('widget/match/',{sport:name(x.s),slug:x.u});
+  if(d&&E.detail(g,d)&&g.done){x.r=g.hs+':'+g.as;for(const y of x.p)y.ok=E.grade(y.c,g)}
+});
+// 3. Tageslisten und Bilanz
+const by={};for(const x of Object.values(G))(by[day(x.t)]??=[]).push(x);
+for(const[d,a]of Object.entries(by)){
+  if(Math.min(...a.map(x=>x.t))<now-4.5*24*H)continue; // alte Tage nicht mehr ändern
+  a.sort((x,y)=>x.t-y.t);const P=a.flatMap(x=>x.p).filter(p=>p.ok!=null),F=a.filter(x=>x.p[0].ok!=null).map(x=>x.p[0]),top=P.filter(p=>p.p>=E.TOP),n=q=>q.filter(p=>p.ok).length;
+  days[d]={tipps:P.length,richtig:n(P),erwartet:+P.reduce((s,p)=>s+p.p,0).toFixed(1),erste:F.length,ersteRichtig:n(F),top:top.length,topRichtig:n(top),spiele:a.length,offen:a.filter(x=>!x.r).length};
+  const D=days[d];
+  fs.writeFileSync(`${OUT}/tage/${d}.md`,`# Tipps ${d}\n\nRichtig: ${D.richtig} von ${D.tipps} (erwartet ${D.erwartet}). Bester Tipp je Spiel: ${D.ersteRichtig} von ${D.erste}. Top-Tipps ab 85 %: ${D.topRichtig} von ${D.top}. Spiele: ${D.spiele}, noch offen: ${D.offen}.\n\n`+a.map(x=>`- ${x.n} (${x.l}) ${x.r||'offen'}: `+x.p.map(p=>`${p.ok==null?(x.r?'zählt nicht':'offen'):p.ok?'RICHTIG':'FALSCH'} ${p.x} ${Math.round(p.p*100)} %`).join('; ')).join('\n')+'\n');
+}
+for(const id in G)if(G[id].t<now-5*24*H)delete G[id];
+T.updated=now;fs.writeFileSync(`${OUT}/tipps.json`,JSON.stringify(T));fs.writeFileSync(`${OUT}/bilanz.json`,JSON.stringify(days,null,1));
+console.log(`Kommende Spiele ${list.size}, gespeichert ${Object.keys(G).length}, geprüft ${Object.values(G).filter(x=>x.r).length}, Abfragen ${calls}, Fehler ${bad}`);
+if(!lists){console.error('Datenquelle nicht erreichbar');process.exit(1)}
