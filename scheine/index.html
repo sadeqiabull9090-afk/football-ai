@@ -13,90 +13,179 @@ nav{display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--s
 nav button{all:unset;box-sizing:border-box;text-align:center;min-height:44px;line-height:44px;border-radius:11px;font-weight:600;font-size:15px;padding:0 6px;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--sky)}
 :focus-visible{outline:3px solid var(--hot)!important}
+.t{color:var(--mute);font-size:15px}.live{color:var(--hot);font-weight:700}
+/* Bester Schein */
+.k{background:var(--sky);border-radius:18px;padding:16px;margin:6px 0 10px}.k h2{margin:0;font-size:20px}.k .l{padding:8px 0 0}.k small{display:block;font-size:14px}.big{font-size:52px;font-weight:700;line-height:1.1}
+.h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}.h:first-child{margin:0}.pay{font-size:26px;font-weight:700}
+.k input,.key input{font:inherit;color:inherit;background:var(--bg);border:0;border-radius:10px;min-height:44px;width:84px;padding:0 10px}
+.x{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.x button,.key button,.u{font:inherit;font-size:16px;font-weight:600;color:inherit;background:color-mix(in srgb,var(--bg) 45%,transparent);border:0;border-radius:10px;min-height:44px;padding:0 13px;cursor:pointer}
+.x button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Spiele */
 .g>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0}
 .g+.g{border-top:1px solid var(--soft)}
-.t{color:var(--mute);font-size:15px}.live{color:var(--hot);font-weight:700}
-.n{display:block;font-weight:600}.tip{display:block;font-size:15px;color:var(--mute);margin-top:2px}.big{font-size:52px;font-weight:700;line-height:1.1}.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
-.b{padding-bottom:16px}
+.n{display:block;font-weight:600}.tip{display:block;font-size:15px;color:var(--mute);margin-top:2px}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
+.b{padding-bottom:18px}
+.v{display:flex;justify-content:space-between;gap:8px;font-size:15px}.v b{display:block;font-size:24px}.v span:nth-child(2):not(:last-child){text-align:center}.v span:last-child{text-align:right}
+.o{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:6px 0}.o i:nth-child(1){background:var(--sky)}.o i:nth-child(2){background:var(--mute);opacity:.5}.o i:nth-child(3){background:var(--hot)}
+.e{padding:8px 0;font-size:16px}
 .c{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
 .c b{font-size:18px;line-height:1.25}.p{font-size:30px;font-weight:700;grid-row:span 2}.c .t{grid-column:1}
-.a{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 8px;font-size:15px;padding:8px 4px;text-align:center}
-.a b:nth-child(3n){text-align:right}.a b:nth-child(3n+1){text-align:left}
-.k{background:var(--sky);border-radius:18px;padding:16px;margin:6px 0 10px}.k h2{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between}
-.k div{padding:5px 0}.k small{display:block;font-size:14px}
+.a{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:2px 8px;font-size:15px;padding:10px 0 0;text-align:center}.a b:nth-child(3n){text-align:right}.a b:nth-child(3n+1){text-align:left}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}
+.u,.key{background:var(--soft);margin-top:12px}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
-<nav id="nav"></nav><div id="kombi"></div><div id="list" aria-live="off"></div>
-<footer><span id="upd"></span>Geschätzte Chancen, keine Garantie. Ab 18.<br>Hilfe bei Spielsucht: 0800 1372700</footer>
+<nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
+<footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700</footer>
 </main>
-<script src="engine.js?v=4"></script>
+<script src="engine.js?v=5"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('sa_'+k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('sa_'+k,JSON.stringify(v))}catch{}};
 const SITE='https://site.api.espn.com/apis/site/v2/sports/',CORE='https://sports.core.api.espn.com/v2/sports/';
 const L=[['soccer','ger.1'],['soccer','ger.2'],['soccer','ger.dfb_pokal'],['soccer','eng.1'],['soccer','eng.2'],['soccer','esp.1'],['soccer','ita.1'],['soccer','fra.1'],['soccer','ned.1'],['soccer','por.1'],['soccer','tur.1'],['soccer','uefa.champions'],['soccer','uefa.europa'],['soccer','uefa.europa.conf'],['basketball','nba'],['basketball','mens-college-basketball']],ALL=['soccer','all'];
 let games=new Map(),tab='live',open=null,first=true,failed=false,last=0,chosen=false,busy=false;
-let tips={};try{tips=JSON.parse(localStorage.getItem('sa_tips'))||{}}catch{}
-let mem={};try{mem=JSON.parse(localStorage.getItem('sa_pre'))||{}}catch{}
+let mem=get('pre',{}),tips=get('tips',{}),stake=get('stake',5),kind=get('kind',1),typed={},tq={},cur=null,keyOpen=false,note='';
+
+/* ---------- Laden ---------- */
 const etDay=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).replace(/-/g,''),day=n=>etDay(Date.now()+n*864e5);
 async function json(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),12e3);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
 async function league([s,k],d){
   const j=await json(`${SITE}${s}/${k}/scoreboard?dates=${d}&limit=300`);
-  for(const e of j.events||[]){const g=E.parse(e,s,k);if(!g)continue;if(k==='all'){const old=games.get(g.id);if(old&&old.league!=='all')continue}
+  for(const e of j.events||[]){
+    const g=E.parse(e,s,k);if(!g)continue;
+    if(k==='all'){const old=games.get(g.id);if(old&&old.league!=='all')continue}
     if(g.state==='pre'&&g.odds)mem[g.id]={o:g.odds,t:Date.now()};
     if(g.state==='in')g.odds=mem[g.id]?.o||null;
     games.set(g.id,g);
     const T=tips[g.id];
     if(g.state==='pre'&&g.odds&&g.start>Date.now()){const x=E.slips(g);if(x.length)tips[g.id]={t:g.start,s,k,n:g.home+' – '+g.away,p:x.map(y=>({c:y.c,x:y.text,p:y.p}))}}
-    else if(T&&!T.r&&g.done){T.r=g.hs+':'+g.as;T.p.forEach(y=>y.ok=E.grade(y.c,g))}}
+    else if(T&&!T.r&&g.done){T.r=g.hs+':'+g.as;T.p.forEach(y=>y.ok=E.grade(y.c,g))}
+  }
 }
-async function closing(g){
+async function closing(g){ // Quoten von vor dem Anpfiff nachladen
   if(g.odds||g.league==='all'||mem[g.id]?.x>Date.now()-6e5)return;
   mem[g.id]={x:Date.now(),t:Date.now()};
   try{const o=E.coreOdds(await json(`${CORE}${g.sport}/leagues/${g.league}/events/${g.id}/competitions/${g.id}/odds`),g.sport);if(o){mem[g.id]={o,t:Date.now()};g.odds=o}}catch{}
 }
 async function load(full){
   if(busy)return;busy=true;
-  const jobs=[];
-  if(full)for(const l of L)for(const d of[day(0),day(1)])jobs.push(league(l,d));
-  else{const now=Date.now(),k=new Set([...games.values()].filter(g=>g.league!=='all').filter(g=>g.state==='in'||(g.state==='pre'&&g.start<now)).map(g=>g.sport+'|'+g.league));for(const x of k)jobs.push(league(x.split('|'),day(0)))}
-  if(full){const o=new Set(Object.values(tips).filter(t=>!t.r&&t.t<Date.now()-54e5&&t.t>Date.now()-5*864e5&&etDay(t.t)!==day(0)).map(t=>t.s+'|'+t.k+'|'+etDay(t.t)));for(const x of o){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}}
+  const jobs=[],now=Date.now();
+  if(full){
+    for(const l of L)for(const d of[day(0),day(1)])jobs.push(league(l,d));
+    const o=new Set(Object.values(tips).filter(t=>!t.r&&t.t<now-54e5&&t.t>now-5*864e5&&etDay(t.t)!==day(0)).map(t=>t.s+'|'+t.k+'|'+etDay(t.t)));
+    for(const x of o){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}
+  }else for(const x of new Set([...games.values()].filter(g=>g.league!=='all'&&(g.state==='in'||(g.state==='pre'&&g.start<now))).map(g=>g.sport+'|'+g.league+'|'+etDay(g.start)))){const[s,k,d]=x.split('|');jobs.push(league([s,k],d))}
   if(full||tab==='live')jobs.push(league(ALL,day(0)));
   const r=await Promise.allSettled(jobs);
   if(jobs.length){failed=r.every(x=>x.status==='rejected');if(!failed)last=Date.now()}
   await Promise.all([...games.values()].filter(g=>g.state==='in').map(closing));
   for(const k in mem)if(Date.now()-mem[k].t>3*864e5)delete mem[k];
   for(const k in tips)if(Date.now()-tips[k].t>(tips[k].r?60:5)*864e5)delete tips[k];
-  try{localStorage.setItem('sa_pre',JSON.stringify(mem));localStorage.setItem('sa_tips',JSON.stringify(tips))}catch{}
+  put('pre',mem);put('tips',tips);
   if(first){first=false;if(!chosen&&![...games.values()].some(g=>g.state==='in'))tab='soccer'}
   busy=false;draw();
 }
-const pc=p=>Math.round(p*100)+' %',q=p=>(Math.ceil(100/p-1e-9)/100).toFixed(2).replace('.',',');
+
+/* ---------- Echte Tipico-Quoten, nur mit gespeichertem Schlüssel ---------- */
+const OA={'ger.1':'soccer_germany_bundesliga','ger.2':'soccer_germany_bundesliga2','ger.dfb_pokal':'soccer_germany_dfb_pokal','eng.1':'soccer_epl','eng.2':'soccer_efl_champ','esp.1':'soccer_spain_la_liga','ita.1':'soccer_italy_serie_a','fra.1':'soccer_france_ligue_one','uefa.champions':'soccer_uefa_champs_league','uefa.europa':'soccer_uefa_europa_league',nba:'basketball_nba','mens-college-basketball':'basketball_ncaab'};
+const words=n=>String(n).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!/^(city|united|town|real|club|state)$/.test(w));
+const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase()||words(a).some(w=>words(b).includes(w));
+async function quotes(k){
+  note='Quoten werden geholt …';keyUI();
+  try{
+    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${OA[k]}/odds?`+new URLSearchParams({apiKey:get('key',''),bookmakers:'tipico_de',markets:'h2h,totals',oddsFormat:'decimal'})),j=await r.json().catch(()=>({}));
+    if(!r.ok)throw Error(j.error_code==='OUT_OF_USAGE_CREDITS'?'Die Gratis-Abfragen für diesen Monat sind aufgebraucht.':r.status===401?'Der Schlüssel stimmt nicht.':'Die Quoten konnten nicht geladen werden.');
+    let n=0;
+    for(const g of games.values()){
+      if(g.league!==k)continue;
+      const c=j.filter(e=>Math.abs(Date.parse(e.commence_time)-g.start)<54e5),one=c.filter(e=>same(e.home_team,g.home)||same(e.away_team,g.away));
+      const e=c.find(e=>same(e.home_team,g.home)&&same(e.away_team,g.away))||(one.length===1?one[0]:null),M=e?.bookmakers?.[0]?.markets;if(!M)continue;
+      const m={};for(const x of M)for(const o of x.outcomes)if(x.key==='h2h')m[o.name===e.home_team?'h':o.name===e.away_team?'a':'d']=o.price;else if(x.key==='totals')m[(o.name==='Over'?'o':'u')+o.point]=o.price;
+      tq[g.id]={t:Date.now(),m};n++;
+    }
+    note=n?'Tipico-Quoten sind da.':'Tipico hat dafür gerade keine Quoten geliefert.';
+  }catch(e){note=e instanceof TypeError?'Keine Verbindung zu den Quoten.':e.message}
+  draw();
+}
+const real=l=>{const t=tq[l.g.id];return t&&Date.now()-t.t<(l.g.state==='in'?12e4:9e5)?t.m[l.c]:null};
+function keyUI(){
+  if(document.activeElement?.id==='k')return;
+  $('key').innerHTML=(note?`<p class="t">${esc(note)}</p>`:'')+(tab==='bilanz'?'':keyOpen?`<div class="key"><b>Echte Tipico-Quoten</b><br>Hol dir den Gratis-Schlüssel auf the-odds-api.com und füg ihn hier ein. Nur einmal nötig.<input id="k" type="password" autocomplete="off" aria-label="Schlüssel"><button data-s="1">Speichern</button></div>`:`<button class="u" data-o="1">${get('key','')?'Schlüssel ändern':'Echte Tipico-Quoten einschalten'}</button>`);
+}
+
+/* ---------- Anzeige ---------- */
+const pc=p=>p<.01?'< 1 %':p>.99?'> 99 %':Math.round(p*100)+' %',z=n=>n.toFixed(2).replace('.',','),q=p=>z(Math.ceil(100/p-1e-9)/100),eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('de-DE',{weekday:'short'})+'<br>'+h};
-const card=s=>`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${esc(s.m)}, ab Quote ${q(s.p)}</span></div>`;
+const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):esc(s.m)+', ab Quote '+q(s.p)}</span></div>`};
 function body(g){
-  const s=E.slips(g),a=g.state==='in'?g.stats:[];
-  return`<div class="b">${s.length?(g.odds?'':'<div class="t">Nur grob geschätzt</div>')+s.map(card).join(''):`<div class="t">Für dieses Spiel gibt es gerade keinen Schein.</div>`}${a.length?`<div class="a">${a.map(x=>`<b>${esc(x[1])}</b><span class="t">${x[0]}</span><b>${esc(x[2])}</b>`).join('')}</div>`:''}</div>`;
+  const live=g.state==='in',m=E.model(g),s=E.slips(g),f=g.sport==='soccer';let h='';
+  if(m){
+    h+=`<div class="v"><span><b>${pc(m.h)}</b>Sieg ${esc(g.home)}</span>${f?`<span><b>${pc(m.d)}</b>Remis</span>`:''}<span><b>${pc(m.a)}</b>Sieg ${esc(g.away)}</span></div><div class="o"><i style="width:${m.h*100}%"></i><i style="width:${m.d*100}%"></i><i style="width:${m.a*100}%"></i></div>`;
+    if(f)h+=`<div class="e">Wahrscheinlichster Endstand: <b>${m.sc}</b><br>Tore am Ende: etwa <b>${m.total.toFixed(1).replace('.',',')}</b></div>`;
+    else if(live||m.known)h+=`<div class="e">Geschätzter Endstand: <b>${m.sc}</b><br>Punkte am Ende: etwa <b>${Math.round(m.total)}</b></div>`;
+  }else h+=`<div class="e">${live?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Für dieses Spiel fehlen noch Daten. Schau kurz vor dem Anpfiff noch mal rein.'}</div>`;
+  if(g.ev.length)h+=`<div class="e">${g.ev.map(x=>`${esc(x[0])} ${x[1]} ${esc(x[3]?g.away:g.home)}${x[2]?' ('+esc(x[2])+')':''}`).join('<br>')}</div>`;
+  if(live&&g.parts?.[0].length)h+=`<div class="e">${g.parts[0].map((x,i)=>`${i+1}. ${g.league==='nba'?'Viertel':'Halbzeit'} <b>${esc(x)}:${esc(g.parts[1][i]??0)}</b>`).join('<br>')}</div>`;
+  if(m&&!g.odds)h+='<div class="t" style="margin-bottom:6px">Nur grob geschätzt, ohne Quoten</div>';
+  h+=s.length?s.map(card).join(''):m?.late?'<div class="t">Fast vorbei, dafür gibt es keinen Schein mehr.</div>':'';
+  if(OA[g.league]&&get('key',''))h+=`<button class="u" data-q="${esc(g.league)}">Tipico-Quoten holen</button>`;
+  if(live&&g.stats.length)h+=`<div class="a">${g.stats.map(x=>`<b>${esc(x[1])}</b><span class="t">${x[0]}</span><b>${esc(x[2])}</b>`).join('')}</div>`;
+  return`<div class="b">${h}</div>`;
+}
+function pay(){
+  if(!cur||!$('pay'))return;
+  const v=parseFloat(String(typed[cur.id]??'').replace(',','.')),R=cur.S.legs.map(real),all=R.every(Boolean),est=cur.S.legs.reduce((a,l)=>a*Math.max(1.01,.94/l.p),1),Q=v>1?v:all?R.reduce((a,b)=>a*b,1):est,sure=v>1||all;
+  $('pay').textContent=(sure?'':'ca. ')+eur(stake*Q);
+  $('say').textContent=!sure?'Trag die Quote von Tipico ein, dann stimmt der Betrag genau.':Q*cur.S.p>=1?'Gute Quote für diese Chance.':'Zu niedrig für diese Chance. Fair wäre ab '+q(cur.S.p)+'.';
+  $('quote').placeholder=z(Q);
+}
+function bestCard(gs){
+  if(['quote','stake'].includes(document.activeElement?.id))return;
+  const S=E.best(gs,kind);cur=S?{S,id:S.legs.map(l=>l.g.id+l.c).join()}:null;
+  $('kombi').innerHTML=!gs.length?'':`<div class="k"><div class="h"><h2>Bester Schein</h2>${S?`<span class="pay">${pc(S.p)}</span>`:''}</div>${S?S.legs.map(l=>`<div class="l"><b>${esc(l.text)}</b><small>${esc(l.g.home)} – ${esc(l.g.away)}${l.g.state==='in'?`, ${l.g.hs}:${l.g.as}, ${esc(l.g.clock)}`:''}</small></div>`).join('')+(S.rough?'<small>Nur grob geschätzt</small>':''):'<div class="l">Dafür gibt es gerade keinen guten Schein.</div>'}
+  <div class="x">${[[1,'Einzel'],[3,'Kombi']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>${S?`<div class="x">${[5,10,20].map(n=>`<button data-e="${n}" aria-pressed="${stake===n}">${n} €</button>`).join('')}<input id="stake" type="number" min="1" inputmode="decimal" aria-label="Einsatz in Euro" value="${stake}"></div><div class="h"><label for="quote">Quote bei Tipico</label><input id="quote" inputmode="decimal" autocomplete="off" value="${esc(typed[cur.id]??'')}"></div><div class="h"><span>Auszahlung</span><span class="pay" id="pay"></span></div><small id="say"></small>`:''}</div>`;
+  pay();
 }
 function bilanz(){
   const D=Object.values(tips).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
   if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Die App merkt sich vor dem Anpfiff alle Scheine und prüft sie nach dem Spiel selbst. Öffne sie dafür einmal am Tag.</p>';
   return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.</div>`+D.slice(0,60).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
 }
-const top1=g=>{const s=g.odds&&g.state==='pre'?E.slips(g)[0]:null;return s?`<span class="tip">${esc(s.text)}</span>`:''};
+function row(g){
+  const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null;
+  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
+}
 function draw(){
   $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
-  if(tab==='bilanz'){$('kombi').innerHTML='';$('list').innerHTML=bilanz();return}
-  const A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>Date.now()-9e5)).sort((a,b)=>a.start-b.start);
-  const V=A.filter(g=>tab==='live'?g.state==='in':g.sport===tab&&g.league!=='all'),none=tab==='live'&&!V.length;
-  if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>Date.now()).slice(0,8));
-  const K=tab==='live'?null:E.combo(A.filter(g=>g.sport===tab&&g.state==='pre'&&g.start>Date.now()));
-  $('kombi').innerHTML=K?`<div class="k"><h2><span>Kombi-Schein</span><span>${pc(K.p)}</span></h2>${K.legs.map(l=>`<div><b>${esc(l.text)}</b><small>${esc(l.g.home)} – ${esc(l.g.away)}</small></div>`).join('')}<small>Ab Gesamtquote ${q(K.p)}</small></div>`:'';
-  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(g=>{const o=open===g.id,l=g.state==='in';return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${o?'':top1(g)}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:o||!top1(g)?'':pc(E.slips(g)[0].p)}</span></button>${o?body(g):''}</div>`}).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
   $('upd').textContent=last?'Stand '+new Date(last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr. ':'';
+  keyUI();
+  if(tab==='bilanz'){$('kombi').innerHTML='';cur=null;$('list').innerHTML=bilanz();return}
+  const now=Date.now(),A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>now-9e5)).sort((a,b)=>a.start-b.start);
+  const V=A.filter(g=>tab==='live'?g.state==='in':g.sport===tab&&(g.league!=='all'||g.odds)),none=tab==='live'&&!V.length;
+  if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>now).slice(0,8));
+  bestCard(tab==='live'?V:V.filter(g=>g.state==='pre'&&g.start>now));
+  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+V.map(row).join('')||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tab=b.dataset.t;chosen=true;open=null}else open=open===b.dataset.g?null:b.dataset.g;draw()});
+document.addEventListener('input',e=>{
+  if(e.target.id==='quote'&&cur){typed[cur.id]=e.target.value;pay()}
+  if(e.target.id==='stake'){stake=Math.max(1,+e.target.value||1);put('stake',stake);pay();document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.e===stake))}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.s){const v=$('k').value.trim();if(v){put('key',v);keyOpen=false;note='Gespeichert. Tippe auf ein Spiel und dann auf „Tipico-Quoten holen“.'}}
+  document.activeElement?.blur?.();
+  if(d.q)return void quotes(d.q);
+  if(d.k){kind=+d.k;put('kind',kind)}
+  if(d.e){stake=+d.e;put('stake',stake)}
+  if(d.o)keyOpen=true;
+  if(d.t){tab=d.t;chosen=true;open=null;note=''}
+  if(d.g)open=open===d.g?null:d.g;
+  draw();
+});
 let full=Date.now();
 const tick=()=>{if(document.hidden)return;const f=failed||Date.now()-full>6e5;if(f)full=Date.now();load(f)};
 setInterval(tick,3e4);document.addEventListener('visibilitychange',tick);
