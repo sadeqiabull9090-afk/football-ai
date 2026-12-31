@@ -39,7 +39,7 @@ footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=9"></script>
+<script src="engine.js?v=10"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -169,7 +169,7 @@ async function server(){
 }
 const all=()=>({...tips,...srv});
 function bilanz(){
-  const W=Object.values(all()).filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=Object.values(all()).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
+  const U=E.unique(Object.values(all())),W=U.filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=U.filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
   const H=P.filter(p=>p.p>=E.TOP);
   if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Jedes Spiel mit Quoten wird vor dem Anpfiff getippt und nach dem Spiel von selbst geprüft.</p>'+(W?`<p class="t">${W} Spiele sind getippt und noch offen.</p>`:'');
   return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');

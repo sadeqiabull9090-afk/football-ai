@@ -52,7 +52,7 @@ await pool(Object.entries(G).filter(([,x])=>!x.r&&x.t<now-1.7*H&&x.t>now-72*H),a
   if(g.done){x.r=g.hs+':'+g.as;for(const y of x.p)y.ok=E.grade(y.c,g)}
 });
 // 3. Tageslisten und Bilanz
-const by={};for(const x of Object.values(G))(by[day(x.t)]??=[]).push(x);
+const by={};for(const x of E.unique(Object.values(G)))(by[day(x.t)]??=[]).push(x);
 for(const[d,a]of Object.entries(by)){
   if(Math.min(...a.map(x=>x.t))<now-4.5*24*H)continue; // alte Tage nicht mehr ändern
   a.sort((x,y)=>x.t-y.t);const P=a.flatMap(x=>x.p).filter(p=>p.ok!=null),F=a.filter(x=>x.p[0].ok!=null).map(x=>x.p[0]),top=P.filter(p=>p.p>=E.TOP),n=q=>q.filter(p=>p.ok).length;
