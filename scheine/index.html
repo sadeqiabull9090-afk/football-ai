@@ -37,6 +37,7 @@ nav button[aria-pressed=true]{background:var(--sky)}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
+<a class="u" href="agents.html" style="display:block;text-align:center;line-height:44px;text-decoration:none">Die 100 Agents ansehen</a>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
 <script src="engine.js?v=9"></script>
@@ -130,7 +131,8 @@ function keyUI(){
 /* ---------- Anzeige ---------- */
 const pc=p=>p<.01?'< 1 %':p>.99?'> 99 %':Math.round(p*100)+' %',z=n=>n.toFixed(2).replace('.',','),q=p=>z(Math.ceil(100/p-1e-9)/100),eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('de-DE',{weekday:'short'})+'<br>'+h};
-const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):(o=>o?esc(o.by)+' live '+z(o.q[s.c])+', fair ab '+q(s.p):esc(s.m)+', ab Quote '+q(s.p))(other(s))}</span></div>`};
+const votes=s=>{const n=srv[s.g.id]?.p.find(p=>p.c===s.c)?.ja;return n==null?'':`<span class="t">${n} von 100 Agents dafür</span>`};
+const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):(o=>o?esc(o.by)+' live '+z(o.q[s.c])+', fair ab '+q(s.p):esc(s.m)+', ab Quote '+q(s.p))(other(s))}</span>${votes(s)}</div>`};
 function body(g){
   const live=g.state==='in',m=E.model(g),s=E.slips(g),f=g.sport==='soccer';let h='';
   if(m){

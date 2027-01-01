@@ -1,0 +1,42 @@
+name: Agents
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scheine/agents.mjs', 'scheine/training.mjs', '.github/workflows/agents.yml']
+permissions:
+  contents: write
+# Gleiche Gruppe wie Scheine, damit nie zwei Läufe gleichzeitig speichern
+concurrency:
+  group: scheine
+jobs:
+  trainieren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: verlauf.json
+          key: verlauf-${{ github.run_id }}
+          restore-keys: verlauf-
+      - name: Daten holen
+        run: |
+          if git ls-remote --exit-code origin scheine-daten >/dev/null; then
+            git clone -q --depth 1 --branch scheine-daten "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" daten
+          else
+            git init -q -b scheine-daten daten
+            git -C daten remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          fi
+      - run: node scheine/training.mjs daten verlauf.json
+      - name: Speichern
+        run: |
+          cd daten
+          git add -A
+          git -c user.name="Scheine" -c user.email="noreply@github.com" commit -qm "Agents trainiert" || exit 0
+          git push -q origin scheine-daten

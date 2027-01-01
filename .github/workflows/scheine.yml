@@ -28,6 +28,10 @@ jobs:
             git -C daten remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           fi
       - run: node scheine/auto.mjs daten
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_MIN: ${{ vars.NTFY_MIN }}
+          APP_URL: https://sadeqiabull9090-afk.github.io/football-ai/scheine/
       - name: Speichern
         run: |
           cd daten

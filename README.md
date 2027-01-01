@@ -60,3 +60,12 @@ This repository has GitHub Pages enabled. The current static dashboard can be se
 ## Important
 
 This project provides statistical estimates, not guaranteed outcomes or betting advice. Show sample size, model version, data timestamp and confidence/calibration status alongside every probability. Do not display a player as next scorer when player-level coverage is missing.
+
+## Die 100 Agents
+
+- `scheine/agents.mjs`: 100 Agents in sechs Gruppen. Jeder bewertet Teams anders und lernt nach jedem Spiel dazu.
+- `scheine/training.mjs`: holt Ergebnisse seit 2012, trainiert, prüft und lässt über die nächsten Spiele abstimmen. Läuft jede Nacht über `.github/workflows/agents.yml`, schreibt `agents.json` in den Zweig `scheine-daten`.
+- `scheine/agents.html`: zeigt die Stimmen aller 100 Agents.
+- `scheine/auto.mjs`: schickt etwa 5 bis 75 Minuten vor dem Anpfiff eine Nachricht über [ntfy](https://ntfy.sh). Dafür das Repository-Secret `NTFY_TOPIC` setzen. Die Variable `NTFY_MIN` ändert die Mindestchance (Standard 0.8).
+
+Gemessen an 4.143 Spielen von Juli 2025 bis Dezember 2026: Quoten vor dem Anpfiff sind genauer als die Agents (Log-Loss 0,948 gegen 0,981 in der zweiten Hälfte). Quoten kurz vor dem Anpfiff sind genauer als frühe (0,956 gegen 0,965). Wetten nach der Agents-Meinung gegen die Quote hätten dort rund 14 % des Einsatzes verloren. Deshalb führt die Quote, und die Agents tippen nur ohne Quote allein.

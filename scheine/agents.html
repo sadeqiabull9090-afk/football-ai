@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Die 100 Agents</title>
+<meta name="claude:search" content="Seite mit 100 Fußball-Agents, die über die nächsten Spiele abstimmen. Man wählt ein Spiel und sieht auf einem Feld aus 100 Punkten, welcher Agent für Heimsieg, Unentschieden oder Auswärtssieg stimmt, dazu die Trefferquote jedes Agents und eine ehrliche Prüfung an alten Spielen. Himmelblau, Weiß und Orange.">
+<meta name="viewport" content="width=device-width"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#f0f6fb);--sky:light-dark(#4fb3e8,#1b6590);--soft:light-dark(#eaf5fc,#15293e);--mute:light-dark(#50637a,#a6bacd);--h:light-dark(#10223a,#f0f6fb);--d:light-dark(#fff,#7fb4d3);--a:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.z{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}h1{font-size:clamp(30px,6vw,46px)}h2{font-size:26px}
+.band{padding:clamp(20px,4vw,48px) max(16px,calc(50vw - 560px))}.sky{background:var(--sky)}.soft{background:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+p{margin:8px 0 0;max-width:65ch}
+#f{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+#f button{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:50%;cursor:pointer;background:var(--h)}#f .d{background:var(--d)}#f .a{background:var(--a)}
+#f button[aria-pressed=true]{box-shadow:0 0 0 3px var(--sky),0 0 0 6px var(--ink)}
+:focus-visible{outline:3px solid var(--a)!important;outline-offset:2px}
+select{font:inherit;font-weight:600;width:100%;min-height:48px;border:0;border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);margin:16px 0}
+.v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.v b{display:block;font:600 34px/1.1 Outfit,system-ui,sans-serif}.v i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+#w{min-height:3em;margin-top:14px}
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) 1.5fr 52px;gap:10px;align-items:center;padding:7px 0}.bar{height:16px;border-radius:8px;background:var(--bg)}.bar u{display:block;height:100%;border-radius:8px;background:var(--sky)}.row b{text-align:right}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.g .bar{background:var(--soft)}
+a{color:inherit}.s{font-size:14px;color:var(--mute)}
+@media(max-width:640px){.top,.two{grid-template-columns:minmax(0,1fr)}#f{max-width:360px;width:100%;margin:auto}}
+</style></head><body>
+<div class="band sky"><div class="top"><div>
+<h1>100 Agents stimmen ab</h1>
+<label for="sp" hidden>Spiel</label><select id="sp"><option>Wird geladen …</option></select>
+<div class="v" id="v"></div><p id="e"></p><p id="w">Tippe auf einen Punkt, um den Agent zu sehen.</p>
+</div><div id="f" role="group" aria-label="Stimmen der 100 Agents"></div></div></div>
+<div class="band"><div class="two">
+<div><h2>Wie oft stimmt es wirklich?</h2><p id="t"></p><div class="g" id="c"></div></div>
+<div><h2>Die sechs Teams</h2><p>Trefferquote bei Sieg, Unentschieden oder Niederlage, im Schnitt je Team.</p><div class="g" id="m"></div></div>
+</div></div>
+<div class="band soft"><h2>Was die Agents können und was nicht</h2>
+<p>Jede Nacht lernen sie die Ergebnisse vom Vortag dazu. Sie kennen nur Ergebnisse, keine Verletzungen und keine Aufstellungen.</p>
+<p>Die Quoten der Buchmacher sind im Test genauer als die Agents. Darum zählt in der App zuerst die Quote, und die Agents sind die zweite Meinung. Kein Tipp ist sicher, und auf Dauer verdient der Buchmacher.</p>
+<p class="s"><span id="u"></span> Ab 18. Hilfe bei Spielsucht: 0800 1372700 (kostenlos, anonym).</p></div>
+<script>/*DATEN*/</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=(p,n=0)=>(p*100).toFixed(n).replace('.',',')+' %';
+const WAS={Tore:['Tor-Analysten','schauen, wie viele Tore ein Team schießt und kassiert'],Elo:['Stärke-Rechner','geben jedem Team Punkte wie beim Schach'],Form:['Form-Beobachter','achten auf die letzten Spiele'],Heim:['Heimspiel-Kenner','trennen Heim- und Auswärtsspiele'],Pause:['Fitness-Wächter','achten auf die Pause zwischen den Spielen'],Saison:['Saison-Experten','stellen sich nach jeder Sommerpause neu ein']};
+let D,S,sel=-1;
+function show(){
+  const g=S[$('sp').value];if(!g)return;const n=k=>[...g.st].filter(x=>x===k).length;
+  $('v').innerHTML=[['h',g.hk,0],['d','Remis',1],['a',g.ak,2]].map(([k,t,i])=>`<div><b>${n(k)}</b><i style="background:var(--${k})"></i>${esc(t)}</div>`).join('');
+  $('e').textContent=`Zusammen gerechnet: ${g.hk} ${pc(g.p[0])}, Unentschieden ${pc(g.p[1])}, ${g.ak} ${pc(g.p[2])}. Häufigstes Ergebnis: ${g.sc}.`;
+  $('f').innerHTML=D.agents.map((a,i)=>`<button class="${g.st[i]}" data-i="${i}" aria-pressed="${i===sel}" aria-label="Agent ${i+1}, ${esc(a[1])}"></button>`).join('');
+  if(sel>=0){const a=D.agents[sel];$('w').textContent=`Agent ${sel+1}, ${a[1]}: stimmt für ${{h:g.hk,d:'Unentschieden',a:g.ak}[g.st[sel]]}. Zuletzt lag er bei ${pc(a[2],1)} von ${D.n.toLocaleString('de-DE')} Spielen richtig.`}
+}
+function start(d){
+  D=d;S=d.spiele.filter(g=>g.t>Date.now()-72e5);if(!S.length)S=d.spiele;
+  $('sp').innerHTML=S.map((g,i)=>`<option value="${i}">${new Date(g.t).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})} ${esc(g.hk)} – ${esc(g.ak)}</option>`).join('')||'<option>Gerade keine Spiele</option>';
+  // Mit einem spannenden Spiel anfangen: bekannte Teams, geteilte Meinung
+  const split=g=>new Set(g.st).size>1?Math.min(...['h','a'].map(k=>[...g.st].filter(x=>x===k).length)):0;
+  if(S.length)$('sp').value=S.map((g,i)=>[split(g)+Math.min(g.n,400)/20,i]).sort((a,b)=>b[0]-a[0])[0][1];
+  const T=Object.entries(d.test.stufen).filter(x=>x[1][0]>=200);
+  $('t').textContent=`Geprüft an ${d.test.n.toLocaleString('de-DE')} Spielen, die der Chef-Agent vorher nicht kannte. Jeweils der wahrscheinlichste Tipp pro Spiel.`;
+  $('c').innerHTML=T.map(([s,x])=>`<div class="row"><span>Tipp ab ${s}&nbsp;%</span><div class="bar"><u style="width:${100*x[1]/x[0]}%"></u></div><b>${pc(x[1]/x[0])}</b></div>`).join('')+'<p class="s">Auch bei 90 % geht etwa jeder zehnte Tipp daneben.</p>';
+  $('m').innerHTML=Object.entries(WAS).map(([k,[n,w]])=>{const a=d.agents.filter(x=>x[0]===k),q=a.reduce((s,x)=>s+x[2],0)/a.length;return[q,`<div class="row"><span><b style="display:inline">${a.length}</b> ${n}</span><div class="bar"><u style="width:${q*100}%"></u></div><b>${pc(q)}</b><span class="s" style="grid-column:1/-1;margin-top:-6px">${w}</span></div>`]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join('');
+  $('u').textContent=`Gelernt aus ${d.gelernt.toLocaleString('de-DE')} Spielen seit 2012. Stand ${new Date(d.stand).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} Uhr.`;
+  show();
+}
+$('sp').addEventListener('change',show);$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;show();$('f').querySelector(`[data-i="${sel}"]`).focus()}});
+if(window.DATEN)start(window.DATEN);
+else fetch('https://raw.githubusercontent.com/sadeqiabull9090-afk/football-ai/scheine-daten/agents.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(start).catch(()=>{$('sp').innerHTML='<option>Die Agents sind gerade nicht erreichbar.</option>'});
+}
+</script></body></html>
