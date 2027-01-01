@@ -11,15 +11,15 @@
   "offen": 0
  },
  "2026-12-31": {
-  "tipps": 93,
-  "richtig": 62,
-  "erwartet": 63.2,
-  "erste": 84,
-  "ersteRichtig": 55,
-  "top": 7,
-  "topRichtig": 6,
+  "tipps": 99,
+  "richtig": 68,
+  "erwartet": 67.3,
+  "erste": 90,
+  "ersteRichtig": 61,
+  "top": 8,
+  "topRichtig": 7,
   "spiele": 94,
-  "offen": 10
+  "offen": 4
  },
  "2027-01-01": {
   "tipps": 0,
@@ -29,7 +29,7 @@
   "ersteRichtig": 0,
   "top": 0,
   "topRichtig": 0,
-  "spiele": 70,
-  "offen": 70
+  "spiele": 76,
+  "offen": 76
  }
 }
