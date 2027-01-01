@@ -71,3 +71,8 @@ This project provides statistical estimates, not guaranteed outcomes or betting 
 Gemessen an 4.143 Spielen von Juli 2025 bis Dezember 2026: Quoten vor dem Anpfiff sind genauer als die Agents (Log-Loss 0,948 gegen 0,978 in der zweiten Hälfte, ohne Torschüsse wären es 0,981). Quoten kurz vor dem Anpfiff sind genauer als frühe (0,956 gegen 0,965). Wetten nach der Agents-Meinung gegen die Quote hätten dort rund 13 % des Einsatzes verloren. Deshalb führt die Quote, und die Agents tippen nur ohne Quote allein.
 
 Tipps gibt es nur ab einer geschätzten Quote von 1,20 (`MINQ` in `scheine/engine.js`). An denselben 4.143 Spielen gingen Tipps ab 76 % Chance und Quote 1,20 in 992 von 1.242 Fällen auf (80 %). 1.000 statt 100 Agents brachten im Test keine Verbesserung (1,6499 gegen 1,6500).
+
+## Ergebnis-Tipp und nächstes Tor
+
+- Vor dem Spiel zeigt die App die drei wahrscheinlichsten Endstände. An 4.143 Spielen war der erste in 13,3 % genau richtig, einer der drei in 35,4 %.
+- Im Spiel zeigt sie, wer als Nächstes trifft (Heim, Gast oder kein Tor mehr). An 314.991 Spielständen aus 34.999 Spielen: bei 70 bis 80 % angezeigter Chance traf das Team in 74,7 % als Nächstes, ab 80 % in 85,0 %.

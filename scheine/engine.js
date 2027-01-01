@@ -102,16 +102,27 @@ const STAND=[[1.14,1.07],[1.08,1],[.97,.98],[.96,1.09],[.98,1.14]];
 // Live-Quote übernehmen, aber nur wenn sie zum Spielstand passt
 function market(g,r){const m=g.state==='in'&&g.lv;return m&&Math.abs(m.h-r.h)+Math.abs(m.d-r.d)+Math.abs(m.a-r.a)<.35?m:null}
 // Alles, was über den Ausgang geschätzt werden kann
+// Tore, die beide Teams ab dieser Minute noch erwarten lassen
+function rest(l,min,hs,as,red){
+  const f=min<45?.555+.445*(45-min)/45:.555*(94-min)/49,[rh,ra]=red,[mh,ma]=STAND[Math.max(-2,Math.min(2,hs-as))+2];
+  return[[l[0]*f*mh*.65**rh*1.25**ra,l[1]*f*ma*.65**ra*1.25**rh],f];
+}
+// Wer trifft als Nächstes? Heim, Gast oder kein Tor mehr
+function next(l){const s=l[0]+l[1],no=Math.exp(-s);return{h:l[0]/s*(1-no),a:l[1]/s*(1-no),no}}
+// Die wahrscheinlichsten Endstände mit ihrer Chance
+function scores(g,m,n=3){
+  const a=pois(m.l[0],9),b=pois(m.l[1],9),rho=m.rho,L=[];a.forEach((x,i)=>b.forEach((y,j)=>L.push([(g.hs+i)+':'+(g.as+j),x*y*(i>1||j>1?1:i&&j?1-rho:i?1+m.l[1]*rho:j?1+m.l[0]*rho:1-m.l[0]*m.l[1]*rho)])));
+  return L.sort((x,y)=>y[1]-x[1]).slice(0,n);
+}
 function model(g){
   const live=g.state==='in';
   if(g.sport==='soccer'){
     if(live&&g.period>2)return null;
     let l=g.odds?rates(g.odds):rough(g)||(live?[1.477,1.107]:null),f=1,min=0;if(!l)return null;
-    if(live&&g.nomin)return null;if(live){min=g.half?45:Math.min(90,g.sec/60);f=min<45?.555+.445*(45-min)/45:.555*(94-min)/49;
-      const [rh,ra]=g.red,[mh,ma]=STAND[Math.max(-2,Math.min(2,g.hs-g.as))+2];l=[l[0]*f*mh*.65**rh*1.25**ra,l[1]*f*ma*.65**ra*1.25**rh]}
+    if(live&&g.nomin)return null;if(live){min=g.half?45:Math.min(90,g.sec/60);[l,f]=rest(l,min,g.hs,g.as,g.red)}
     const r=grid(l[0],l[1],g.hs,g.as,g.hs+g.as?0:-.08*f);if(!live&&g.odds){r.h=g.odds.h;r.d=g.odds.d;r.a=g.odds.a}
     const mk=market(g,r);if(mk){r.h=mk.h;r.d=mk.d;r.a=mk.a}
-    return{...r,total:g.hs+g.as+l[0]+l[1],late:min>=88};
+    return{...r,total:g.hs+g.as+l[0]+l[1],late:min>=88,next:next(l),l,rho:g.hs+g.as?0:-.08*f};
   }
   const e=g.odds?0:rough(g)??(live?0:null);if(e===null)return null;
   const N=g.N||(g.league==='nba'?4:2),Q=g.Q||(g.league==='nba'?720:1200),nba=g.nba||g.league==='nba',avg=g.odds?.line||(nba?228:N===2?146:158);let mu=g.odds?inv(g.odds.h)*12:e*20+2.5,f=1,pts=avg;
@@ -150,6 +161,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{TOP,MINQ,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{TOP,MINQ,rest,next,scores,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;
