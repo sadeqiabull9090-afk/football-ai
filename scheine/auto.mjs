@@ -22,7 +22,7 @@ function tip(g){
   if(Date.now()>=g.start)return;
   const A=agents(g),own=!g.odds;if(own)g.odds=solo(A);
   const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3),...(A?{ja:A.ja[x.c]||0}:{})})),o=Object.fromEntries(Object.entries(g.odds).map(([k,v])=>[k,v==null?v:+v.toFixed(4)]));
-  if(p.length){const old=G[g.id];G[g.id]={t:g.start,s:g.sport,k:'ss',u:g.slug,h:g.hslug,n:g.home+' – '+g.away,l:g.league,o,p,...(own?{solo:1}:{}),...(old?.msg?{msg:1}:{})};note(own?'Tipp nur von Agents':'Tipp')}else note('kein Tipp ab 55 %');
+  if(p.length){const old=G[g.id];G[g.id]={v:2,t:g.start,s:g.sport,k:'ss',u:g.slug,h:g.hslug,n:g.home+' – '+g.away,l:g.league,o,p,...(own?{solo:1}:{}),...(old?.msg?{msg:1}:{})};note(own?'Tipp nur von Agents':'Tipp')}else{if(!G[g.id]?.msg)delete G[g.id];note('kein passender Tipp')}
 }
 // Zweite Quelle für Quoten. SportScore zeigt bei Teams, die sich öfter treffen, manchmal ein altes Spiel.
 const boards={},ET=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(t)).replace(/-/g,'');
@@ -39,7 +39,7 @@ for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+2
   const j=await get('v1/fixtures/',{sport:name(s),status:'upcoming',date:d,limit:200});if(j)lists++;
   for(const m of j?.matches||[]){const g=E.ss(m,s);if(g&&g.state==='pre')list.set(g.id,g)}
 }
-await pool([...list.values()].filter(g=>g.start>now&&g.start<now+20*H&&(G[g.id]?g.start<now+1.25*H:!T.tried[g.id]||T.tried[g.id]<now-(g.start<now+4*H?.4:3)*H)),async g=>{
+await pool([...list.values()].filter(g=>g.start>now&&g.start<now+20*H&&(G[g.id]?.v===2?g.start<now+.8*H:G[g.id]&&g.start<now+1.25*H||!T.tried[g.id]||T.tried[g.id]<now-(g.start<now+4*H?.4:3)*H)),async g=>{
   T.tried[g.id]=now;
   const d=await get('widget/match/',{sport:name(g.sport),slug:g.slug});
   if(!(d?.match?.status==='upcoming'&&E.detail(g,d)&&g.odds)){const o=(await espn(g))?.odds;if(o){g.odds=o;return tip(g)}
@@ -48,13 +48,13 @@ await pool([...list.values()].filter(g=>g.start>now&&g.start<now+20*H&&(G[g.id]?
   if(no){note(no);if(g.pop)console.log('ohne Tipp:',g.home,'-',g.away,'|',g.league,'|',no,'|',new Date(g.start).toISOString(),d?.match?.time||'',(d?.match?.odds?.markets||[]).map(m=>m.key+':'+Object.keys(m.rows?.[0]||{})).join(' '));return}
   tip(g);
 });
-// Nachricht aufs Handy, kurz vor dem Anpfiff: Dann sind die Quoten am genauesten
+// Nachricht aufs Handy, 5 bis 45 Minuten vor dem Anpfiff: Dann sind die Quoten am genauesten
 const esc2=n=>n.toFixed(2).replace('.',','),uhr=t=>new Date(t).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'});
 if(process.env.NTFY_TOPIC){
-  const MIN=+process.env.NTFY_MIN||.8,N=Object.entries(G).filter(([,x])=>!x.r&&!x.msg&&x.t>Date.now()+3e5&&x.t<now+1.25*H&&x.p[0].p>=MIN).sort((a,b)=>b[1].p[0].p-a[1].p[0].p);
+  const MIN=+process.env.NTFY_MIN||.76,N=Object.entries(G).filter(([,x])=>!x.r&&!x.msg&&x.v===2&&x.t>Date.now()+3e5&&x.t<now+.75*H&&x.p[0].p>=MIN).sort((a,b)=>b[1].p[0].p-a[1].p[0].p);
   for(let i=0;i<Math.min(N.length,24);i+=6){const L=N.slice(i,i+6);
-    try{const r=await fetch(process.env.NTFY_URL||'https://ntfy.sh/',{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(15e3),body:JSON.stringify({topic:process.env.NTFY_TOPIC,title:L.length>1?`${L.length} starke Tipps`:`${Math.round(L[0][1].p[0].p*100)} %: ${L[0][1].p[0].x}`,click:process.env.APP_URL,
-      message:L.map(([,x])=>{const p=x.p[0];return`${uhr(x.t)} ${x.n}\n${p.x}: ${Math.round(p.p*100)} %, lohnt erst ab Quote ${esc2(Math.ceil(100/p.p)/100)}${p.ja!=null?`\n${p.ja} von 100 Agents dafür`:''}${x.solo?', ohne Quoten berechnet':''}`}).join('\n\n')})});
+    try{const r=await fetch(process.env.NTFY_URL||'https://ntfy.sh/',{method:'POST',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(15e3),body:JSON.stringify({topic:process.env.NTFY_TOPIC,title:L.length>1?`Jetzt tippen: ${L.length} Spiele`:`Jetzt tippen: ${L[0][1].p[0].x}`,click:process.env.APP_URL,
+      message:L.map(([,x])=>{const p=x.p[0];return`${x.n}, Anpfiff ${uhr(x.t)}\nTipp: ${p.x}\nChance ${Math.round(p.p*100)} %. Nur nehmen, wenn die Quote mindestens ${esc2(E.MINQ)} ist (fair wäre ${esc2(Math.ceil(100/p.p)/100)}).${p.ja!=null&&/^[ha]$/.test(p.c)?`\n${p.ja} von 100 Agenten sehen das auch so`:''}${x.solo?', ohne Quoten berechnet':''}`}).join('\n\n')})});
       if(r.ok){for(const[,x]of L)x.msg=1;note('Nachricht')}else note('ntfy HTTP '+r.status)}catch(e){note('ntfy '+e.name)}}
 }
 // 2. Prüfen
@@ -79,3 +79,5 @@ for(const id in G)if(G[id].t<now-5*24*H)delete G[id];
 T.updated=now;fs.writeFileSync(`${OUT}/tipps.json`,JSON.stringify(T));fs.writeFileSync(`${OUT}/bilanz.json`,JSON.stringify(days,null,1));
 console.log(`Kommende Spiele ${list.size}, gespeichert ${Object.keys(G).length}, geprüft ${Object.values(G).filter(x=>x.r).length}, Abfragen ${calls}, Fehler ${bad}`,JSON.stringify(why));console.log('Listen',[...list.values()].reduce((o,g)=>(o[g.sport+' '+utc(g.start)]=(o[g.sport+' '+utc(g.start)]||0)+1,o),{}));
 if(!lists){console.error('Datenquelle nicht erreichbar');process.exit(1)}
+// Der Ablauf in scheine.yml prüft alle 10 Minuten weiter, solange bald Spiele anfangen
+if(process.env.NTFY_TOPIC&&[...list.values()].some(g=>g.start>now&&g.start<now+1.8*H))fs.writeFileSync('weiter','1');

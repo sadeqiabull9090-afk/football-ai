@@ -121,8 +121,10 @@ function model(g){
   const T=(live?g.hs+g.as:0)+pts*f,m=(live?g.hs-g.as:0)+mu*f,u=cdf(m/(12*Math.sqrt(f))),h=market(g,{h:u,d:0,a:1-u})?.h??u;
   return{h,d:0,a:1-h,total:T,sd:18*Math.sqrt(f),sc:Math.round((T+m)/2)+':'+Math.round((T-m)/2),late:live&&f<.03,known:!!g.odds?.line};
 }
+// Keine Tipps mit Mini-Quote: Tipico zahlt etwa 0,94 geteilt durch die Chance, unter MINQ lohnt es nicht
+const MINQ=1.2,MAXP=.94/MINQ;
 function picks(g){
-  const live=g.state==='in',r=model(g),out=[],MARKET={w:'Sieger',t:'Über/Unter',b:'Beide Teams treffen'},add=(f,c,text,p,m)=>{if(p>=.25&&p<=(live?.97:.93))out.push({f,c,text,p,g,m:m||MARKET[f]})};
+  const live=g.state==='in',r=model(g),out=[],MARKET={w:'Sieger',t:'Über/Unter',b:'Beide Teams treffen'},add=(f,c,text,p,m)=>{if(p>=.25&&p<=MAXP)out.push({f,c,text,p,g,m:m||MARKET[f]})};
   if(!r||r.late)return out;
   add('w','h','Sieg '+g.home,r.h);add('w','a','Sieg '+g.away,r.a);
   if(g.sport==='soccer'){
@@ -136,7 +138,7 @@ function picks(g){
 const near=(a,t)=>a.reduce((x,y)=>!x||Math.abs(y.p-t)<Math.abs(x.p-t)?y:x,null);
 // Bis zu drei Tipps aus verschiedenen Wettarten, immer der wahrscheinlichste zuerst, nie unter 55 %
 function slips(g){const a=picks(g).sort((x,y)=>y.p-x.p),out=[];for(const c of a)if(c.p>=(out.length?.55:.5)&&!out.some(o=>o.f===c.f))out.push(c);return out.slice(0,3)}
-const TOP=.85;
+const TOP=.75;
 // Höchste Chance über alle Spiele, höchstens ein Tipp je Spiel
 function best(gs,n){
   const L=gs.filter(g=>!g.guess||g.odds||g.lv).map(g=>near(picks(g).filter(x=>x.p>=.65&&x.p<=.95),.95)).filter(Boolean),K=L.filter(l=>l.g.odds),U=(K.length>=(n>1?2:1)?K:L).sort((a,b)=>b.p-a.p).slice(0,n);
@@ -148,6 +150,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{TOP,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{TOP,MINQ,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;

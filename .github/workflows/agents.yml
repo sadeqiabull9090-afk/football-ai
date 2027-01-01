@@ -8,9 +8,8 @@ on:
     paths: ['scheine/agents.mjs', 'scheine/training.mjs', '.github/workflows/agents.yml']
 permissions:
   contents: write
-# Gleiche Gruppe wie Scheine, damit nie zwei Läufe gleichzeitig speichern
 concurrency:
-  group: scheine
+  group: agents
 jobs:
   trainieren:
     runs-on: ubuntu-latest
@@ -36,7 +35,6 @@ jobs:
       - run: node scheine/training.mjs daten verlauf.json
       - name: Speichern
         run: |
-          cd daten
-          git add -A
-          git -c user.name="Scheine" -c user.email="noreply@github.com" commit -qm "Agents trainiert" || exit 0
-          git push -q origin scheine-daten
+          git config --global user.name "Scheine"
+          git config --global user.email "noreply@github.com"
+          bash scheine/speichern.sh "Agents trainiert"

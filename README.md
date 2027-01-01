@@ -66,6 +66,8 @@ This project provides statistical estimates, not guaranteed outcomes or betting 
 - `scheine/agents.mjs`: 100 Agents in sechs Gruppen. Jeder bewertet Teams anders und lernt nach jedem Spiel dazu.
 - `scheine/training.mjs`: holt Ergebnisse seit 2012, trainiert, prüft und lässt über die nächsten Spiele abstimmen. Läuft jede Nacht über `.github/workflows/agents.yml`, schreibt `agents.json` in den Zweig `scheine-daten`.
 - `scheine/agents.html`: zeigt die Stimmen aller 100 Agents.
-- `scheine/auto.mjs`: schickt etwa 5 bis 75 Minuten vor dem Anpfiff eine Nachricht über [ntfy](https://ntfy.sh). Dafür das Repository-Secret `NTFY_TOPIC` setzen. Die Variable `NTFY_MIN` ändert die Mindestchance (Standard 0.8).
+- `scheine/auto.mjs`: schickt 5 bis 45 Minuten vor dem Anpfiff eine Nachricht über [ntfy](https://ntfy.sh). Dafür das Repository-Secret `NTFY_TOPIC` setzen. Die Variable `NTFY_MIN` ändert die Mindestchance (Standard 0.76).
 
 Gemessen an 4.143 Spielen von Juli 2025 bis Dezember 2026: Quoten vor dem Anpfiff sind genauer als die Agents (Log-Loss 0,948 gegen 0,978 in der zweiten Hälfte, ohne Torschüsse wären es 0,981). Quoten kurz vor dem Anpfiff sind genauer als frühe (0,956 gegen 0,965). Wetten nach der Agents-Meinung gegen die Quote hätten dort rund 13 % des Einsatzes verloren. Deshalb führt die Quote, und die Agents tippen nur ohne Quote allein.
+
+Tipps gibt es nur ab einer geschätzten Quote von 1,20 (`MINQ` in `scheine/engine.js`). An denselben 4.143 Spielen gingen Tipps ab 76 % Chance und Quote 1,20 in 992 von 1.242 Fällen auf (80 %). 1.000 statt 100 Agents brachten im Test keine Verbesserung (1,6499 gegen 1,6500).

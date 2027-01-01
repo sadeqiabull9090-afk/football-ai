@@ -13,7 +13,7 @@ concurrency:
 jobs:
   tippen:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,14 +27,19 @@ jobs:
             git init -q -b scheine-daten daten
             git -C daten remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           fi
-      - run: node scheine/auto.mjs daten
+      # GitHub startet geplante Läufe nur etwa stündlich. Für pünktliche Nachrichten prüft ein Lauf deshalb mehrmals.
+      - name: Tippen, prüfen, speichern
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           NTFY_MIN: ${{ vars.NTFY_MIN }}
           APP_URL: https://sadeqiabull9090-afk.github.io/football-ai/scheine/
-      - name: Speichern
         run: |
-          cd daten
-          git add -A
-          git -c user.name="Scheine" -c user.email="noreply@github.com" commit -qm "Tipps aktualisiert" || exit 0
-          git push -q origin scheine-daten
+          git config --global user.name "Scheine"
+          git config --global user.email "noreply@github.com"
+          for i in 1 2 3 4 5 6; do
+            rm -f weiter
+            node scheine/auto.mjs daten
+            bash scheine/speichern.sh "Tipps aktualisiert"
+            if [ ! -f weiter ] || [ "$i" = 6 ]; then break; fi
+            sleep 600
+          done
