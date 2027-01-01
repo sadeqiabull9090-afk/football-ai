@@ -22,14 +22,14 @@
   "offen": 0
  },
  "2027-01-01": {
-  "tipps": 3,
-  "richtig": 2,
-  "erwartet": 2.1,
-  "erste": 3,
-  "ersteRichtig": 2,
+  "tipps": 8,
+  "richtig": 5,
+  "erwartet": 5.6,
+  "erste": 6,
+  "ersteRichtig": 3,
   "top": 0,
   "topRichtig": 0,
   "spiele": 87,
-  "offen": 84
+  "offen": 81
  }
 }
