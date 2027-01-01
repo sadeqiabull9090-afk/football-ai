@@ -9,6 +9,8 @@
   "topRichtig": 12,
   "spiele": 37,
   "genau": 0,
+  "sieger": 0,
+  "siegerVon": 0,
   "genauVon": 0,
   "offen": 0
  },
@@ -22,21 +24,25 @@
   "topRichtig": 27,
   "spiele": 94,
   "genau": 0,
+  "sieger": 0,
+  "siegerVon": 0,
   "genauVon": 0,
   "offen": 0
  },
  "2027-01-01": {
-  "tipps": 25,
-  "richtig": 20,
-  "erwartet": 17.5,
-  "erste": 23,
-  "ersteRichtig": 18,
-  "top": 8,
-  "topRichtig": 8,
+  "tipps": 28,
+  "richtig": 22,
+  "erwartet": 19.4,
+  "erste": 24,
+  "ersteRichtig": 19,
+  "top": 9,
+  "topRichtig": 9,
   "spiele": 90,
   "genau": 0,
+  "sieger": 0,
+  "siegerVon": 0,
   "genauVon": 0,
-  "offen": 67
+  "offen": 66
  },
  "2027-01-02": {
   "tipps": 0,
@@ -48,6 +54,8 @@
   "topRichtig": 0,
   "spiele": 1,
   "genau": 0,
+  "sieger": 0,
+  "siegerVon": 0,
   "genauVon": 0,
   "offen": 1
  }
