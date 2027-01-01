@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scheine/agents.mjs', 'scheine/training.mjs', '.github/workflows/agents.yml']
+    paths: ['scheine/agents.mjs', 'scheine/training.mjs', 'scheine/merkmale.mjs', 'scheine/baeume.py', '.github/workflows/agents.yml']
 permissions:
   contents: write
 concurrency:
@@ -32,6 +32,7 @@ jobs:
             git init -q -b scheine-daten daten
             git -C daten remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
           fi
+      - run: pip install -q lightgbm==4.7.0 || echo 'Ohne Entscheidungsbäume'
       - run: node scheine/training.mjs daten verlauf.json
       - name: Speichern
         run: |

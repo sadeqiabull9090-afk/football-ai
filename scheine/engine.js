@@ -104,7 +104,7 @@ function market(g,r){const m=g.state==='in'&&g.lv;return m&&Math.abs(m.h-r.h)+Ma
 // Alles, was über den Ausgang geschätzt werden kann
 // Tore, die beide Teams ab dieser Minute noch erwarten lassen
 function rest(l,min,hs,as,red){
-  const f=min<45?.555+.445*(45-min)/45:.555*(94-min)/49,[rh,ra]=red,[mh,ma]=STAND[Math.max(-2,Math.min(2,hs-as))+2];
+  const f=min<45?.555+.445*(45-min)/45:.555*(94-min+Math.max(0,min-60)*.07)/49,[rh,ra]=red,[mh,ma]=STAND[Math.max(-2,Math.min(2,hs-as))+2];
   return[[l[0]*f*mh*.65**rh*1.25**ra,l[1]*f*ma*.65**ra*1.25**rh],f];
 }
 // Wer trifft als Nächstes? Heim, Gast oder kein Tor mehr

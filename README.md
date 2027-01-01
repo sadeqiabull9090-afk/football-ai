@@ -64,7 +64,7 @@ This project provides statistical estimates, not guaranteed outcomes or betting 
 ## Die 100 Agents
 
 - `scheine/agents.mjs`: 100 Agents in sechs Gruppen. Jeder bewertet Teams anders und lernt nach jedem Spiel dazu.
-- `scheine/training.mjs`: holt Ergebnisse seit 2012, trainiert, prüft und lässt über die nächsten Spiele abstimmen. Läuft jede Nacht über `.github/workflows/agents.yml`, schreibt `agents.json` in den Zweig `scheine-daten`.
+- `scheine/training.mjs`: holt Ergebnisse seit 2012, trainiert, prüft und lässt über die nächsten Spiele abstimmen. Läuft viermal am Tag über `.github/workflows/agents.yml`, schreibt `agents.json` in den Zweig `scheine-daten`.
 - `scheine/agents.html`: zeigt die Stimmen aller 100 Agents.
 - `scheine/auto.mjs`: schickt 5 bis 45 Minuten vor dem Anpfiff eine Nachricht über [ntfy](https://ntfy.sh). Dafür das Repository-Secret `NTFY_TOPIC` setzen. Die Variable `NTFY_MIN` ändert die Mindestchance (Standard 0.76).
 
@@ -75,6 +75,11 @@ Tipps gibt es nur ab einer geschätzten Quote von 1,20 (`MINQ` in `scheine/engin
 ## Ergebnis-Tipp und nächstes Tor
 
 - Vor dem Spiel zeigt die App die drei wahrscheinlichsten Endstände. An 4.143 Spielen war der erste in 13,3 % genau richtig, einer der drei in 35,4 %.
-- Im Spiel zeigt sie, wer als Nächstes trifft (Heim, Gast oder kein Tor mehr). An 314.991 Spielständen aus 34.999 Spielen: bei 70 bis 80 % angezeigter Chance traf das Team in 74,7 % als Nächstes, ab 80 % in 85,0 %.
+- Im Spiel zeigt sie den wahrscheinlichsten Endstand. Zeigt sie dort mindestens 50 %, stimmte er in Minute 75 in 54,3 %, in Minute 80 in 59,4 % und in Minute 85 in 68,5 % der Fälle.
+- Außerdem zeigt sie, wer als Nächstes trifft (Heim, Gast oder kein Tor mehr). An 314.991 Spielständen aus 34.999 Spielen: bei 70 bis 80 % angezeigter Chance traf das Team in 74,7 % als Nächstes, ab 80 % in 85,0 %.
 
 Über 50 % vor dem Anpfiff (Spiele aus 2026, die beim Training nicht dabei waren): Sieger-Tipps ab 50 % Chance waren mit den Agents in 9.651 von 15.001 Spielen richtig (64,3 %), mit Quoten in 1.325 von 1.997 (66,3 %, Juli 2025 bis Dezember 2026). Die Ergebnis-Gruppe (im Schnitt sechs Endstände) enthielt in 52,5 % (Agents) und 56,0 % (Quoten) das richtige Ergebnis. 3.000 statt 100 Agents änderten nichts (genaues Ergebnis jeweils 11,7 %; selbst ein perfektes Modell käme im Zufallsversuch auf 12,4 %).
+
+## Zweiter Chef: Entscheidungsbäume
+
+`scheine/baeume.py` (LightGBM) lernt aus allen Spielen seit 2017 mit Merkmalen aus `scheine/merkmale.mjs` und prüft die Meinung der 100 Agents nach. Auf 17.527 neuen Spielen: Wer gewinnt, ab 70 % Chance 2.003 von 2.504 richtig (80,0 %; vorher 1.832 von 2.278), ab 80 % 886 von 1.019 (86,9 %; vorher 810 von 933). Das wirkt bei Spielen ohne Quoten. Beim genauen Ergebnis vor dem Anpfiff brachte ein eigenes Training nur 12,0 statt 11,7 % und ist deshalb nicht eingebaut.
