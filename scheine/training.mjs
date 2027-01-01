@@ -10,10 +10,12 @@ const sides=e=>{const c=e.competitions?.[0],H=c?.competitors?.find(x=>x.homeAway
 
 // 1. Ergebnisse holen: beim ersten Mal alles, danach nur die letzten Tage
 let D={bis:0,m:{}};try{D=JSON.parse(fs.readFileSync(HIST,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+if(D.v!==2)D={v:2,bis:0,m:{}}; // Version 2: mit Torschüssen und Ecken
 const days=[];for(let t=D.bis?D.bis-4*DAY:Date.UTC(2012,6,1);t<now+DAY;t+=DAY)days.push(t);
 let fail=0;await pool(days,5,async t=>{const L=await board(t);if(!L){fail++;return}
   for(const e of L){const x=sides(e),s=x?.c.status?.type;if(!x||!/^STATUS_(FULL_TIME|FINAL)$/.test(s?.name||'')||!(+x.H.score>=0&&+x.A.score>=0))continue; // Verlängerung zählt nicht
-    D.m[e.id]=[Date.parse(e.date)/6e4,x.l,+x.H.team.id,+x.A.team.id,+x.H.score,+x.A.score,0,x.c.neutralSite?1:0]}});
+    const g=(t,k)=>{const v=t.statistics?.find(s=>s.name===k)?.displayValue;return v==null?-1:+v},q=['totalShots','shotsOnTarget','wonCorners'].flatMap(k=>[g(x.H,k),g(x.A,k)]);
+    D.m[e.id]=[Date.parse(e.date)/6e4,x.l,+x.H.team.id,+x.A.team.id,+x.H.score,+x.A.score,0,x.c.neutralSite?1:0,...(q[0]+q[1]>4&&q[2]+q[3]>0?q:[])]}});
 if(fail>days.length*.02){console.error(`Zu viele Tage fehlen (${fail})`);process.exit(1)}
 D.bis=now;fs.writeFileSync(HIST,JSON.stringify(D));
 const M=Object.values(D.m).sort((a,b)=>a[0]-b[0]);
@@ -36,7 +38,7 @@ const dot=(w,x)=>{let s=0;for(let i=0;i<K;i++)s+=w[i]*x[i];return s};
 function chef(S){const w=new Float64Array(K).fill(1/N);w[N]=w[N+1]=w[N+2]=0;const w0=w.slice();
   for(let it=0;it<3;it++){const A=Array.from({length:K},()=>new Float64Array(K)),b=new Float64Array(K);
     for(const r of S)for(const[x,o,y]of[[r[1],r[2],r[3]],[r[4],r[5],r[6]]]){const l=Math.exp(o+dot(w,x)),e=Math.min(y,7)-l;for(let i=0;i<K;i++){b[i]+=e*x[i];const q=l*x[i];for(let j=i;j<K;j++)A[i][j]+=q*x[j]}}
-    for(let i=0;i<K;i++){for(let j=0;j<i;j++)A[i][j]=A[j][i];const r=i<N?100:1;A[i][i]+=r;b[i]-=r*(w[i]-w0[i])}
+    for(let i=0;i<K;i++){for(let j=0;j<i;j++)A[i][j]=A[j][i];const r=i<N?30:1;A[i][i]+=r;b[i]-=r*(w[i]-w0[i])}
     const d=solve(A,b);for(let i=0;i<K;i++)w[i]+=d[i]}return w}
 const lam=(w,x,o)=>Math.min(6,Math.max(.1,Math.exp(o+dot(w,x))));
 const codes=r=>({h:r.h,a:r.a,'1x':r.h+r.d,x2:r.a+r.d,'o1.5':E.over(r,1.5),'o2.5':E.over(r,2.5),'u2.5':1-E.over(r,2.5),'u3.5':1-E.over(r,3.5),'u4.5':1-E.over(r,4.5),by:r.btts,bn:1-r.btts});
@@ -55,6 +57,6 @@ const spiele=[];for(let d=-1;d<4;d++)for(const e of await board(now+d*DAY)||[]){
   spiele.push({t:Date.parse(e.date),h:x.H.team.displayName,a:x.A.team.displayName,hk:x.H.team.shortDisplayName||x.H.team.displayName,ak:x.A.team.shortDisplayName||x.A.team.displayName,l:x.c.altGameNote?.split(',')[0]||(e.season?.slug||'').replace(/^\d{4}(-\d+)?-/,'').replace(/-/g,' '),n:p.n,l2:[+lh.toFixed(3),+la.toFixed(3)],p:[r.h,r.d,r.a].map(v=>+v.toFixed(3)),sc:r.sc,st,ja})}
 const ids=new Set();const S=spiele.filter(s=>{const k=s.t+s.h;return!ids.has(k)&&ids.add(k)}).sort((a,b)=>a.t-b.t);
 fs.mkdirSync(OUT,{recursive:true});
-fs.writeFileSync(`${OUT}/agents.json`,JSON.stringify({stand:now,gelernt:M.length,teams:T.t.size,test:{n:cn,quote:+(cok/cn).toFixed(4),stufen},n,n30,agents:AGENTS.map((a,i)=>[a.f,a.name,+(ok[i]/n).toFixed(4),n30?+(ok30[i]/n30).toFixed(4):null]),spiele:S}));
+fs.writeFileSync(`${OUT}/agents.json`,JSON.stringify({stand:now,gelernt:M.length,schuesse:M.filter(m=>m.length>8).length,teams:T.t.size,test:{n:cn,quote:+(cok/cn).toFixed(4),stufen},n,n30,agents:AGENTS.map((a,i)=>[a.f,a.name,+(ok[i]/n).toFixed(4),n30?+(ok30[i]/n30).toFixed(4):null]),spiele:S}));
 console.log(`Gelernt aus ${M.length} Spielen, ${T.t.size} Teams. Chef ${(100*cok/cn).toFixed(1)} % bei ${cn} neuen Spielen, bester Agent ${(100*Math.max(...ok)/n).toFixed(1)} %. Nächste Spiele: ${S.length}`);
 for(const s in stufen)console.log(`Tipps ab ${s} %: ${stufen[s][1]} von ${stufen[s][0]} richtig (${(100*stufen[s][1]/stufen[s][0]).toFixed(1)} %, erwartet ${(100*stufen[s][2]/stufen[s][0]).toFixed(1)} %)`);

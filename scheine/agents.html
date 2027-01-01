@@ -35,7 +35,7 @@ a{color:inherit}.s{font-size:14px;color:var(--mute)}
 <div><h2>Die sechs Teams</h2><p>Trefferquote bei Sieg, Unentschieden oder Niederlage, im Schnitt je Team.</p><div class="g" id="m"></div></div>
 </div></div>
 <div class="band soft"><h2>Was die Agents können und was nicht</h2>
-<p>Jede Nacht lernen sie die Ergebnisse vom Vortag dazu. Sie kennen nur Ergebnisse, keine Verletzungen und keine Aufstellungen.</p>
+<p>Jede Nacht lernen sie die Ergebnisse vom Vortag dazu. Sie kennen Ergebnisse, Torschüsse und Ecken, aber keine Verletzungen und keine Aufstellungen.</p>
 <p>Die Quoten der Buchmacher sind im Test genauer als die Agents. Darum zählt in der App zuerst die Quote, und die Agents sind die zweite Meinung. Kein Tipp ist sicher, und auf Dauer verdient der Buchmacher.</p>
 <p class="s"><span id="u"></span> Ab 18. Hilfe bei Spielsucht: 0800 1372700 (kostenlos, anonym).</p></div>
 <script>/*DATEN*/</script>
@@ -61,7 +61,7 @@ function start(d){
   $('t').textContent=`Geprüft an ${d.test.n.toLocaleString('de-DE')} Spielen, die der Chef-Agent vorher nicht kannte. Jeweils der wahrscheinlichste Tipp pro Spiel.`;
   $('c').innerHTML=T.map(([s,x])=>`<div class="row"><span>Tipp ab ${s}&nbsp;%</span><div class="bar"><u style="width:${100*x[1]/x[0]}%"></u></div><b>${pc(x[1]/x[0])}</b></div>`).join('')+'<p class="s">Auch bei 90 % geht etwa jeder zehnte Tipp daneben.</p>';
   $('m').innerHTML=Object.entries(WAS).map(([k,[n,w]])=>{const a=d.agents.filter(x=>x[0]===k),q=a.reduce((s,x)=>s+x[2],0)/a.length;return[q,`<div class="row"><span><b style="display:inline">${a.length}</b> ${n}</span><div class="bar"><u style="width:${q*100}%"></u></div><b>${pc(q)}</b><span class="s" style="grid-column:1/-1;margin-top:-6px">${w}</span></div>`]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]).join('');
-  $('u').textContent=`Gelernt aus ${d.gelernt.toLocaleString('de-DE')} Spielen seit 2012. Stand ${new Date(d.stand).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} Uhr.`;
+  $('u').textContent=`Gelernt aus ${d.gelernt.toLocaleString('de-DE')} Spielen seit 2012${d.schuesse?', davon '+d.schuesse.toLocaleString('de-DE')+' mit Torschüssen':''}. Stand ${new Date(d.stand).toLocaleString('de-DE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})} Uhr.`;
   show();
 }
 $('sp').addEventListener('change',show);$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;show();$('f').querySelector(`[data-i="${sel}"]`).focus()}});

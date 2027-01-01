@@ -23,8 +23,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: verlauf.json
-          key: verlauf-${{ github.run_id }}
-          restore-keys: verlauf-
+          key: verlauf2-${{ github.run_id }}
+          restore-keys: verlauf2-
       - name: Daten holen
         run: |
           if git ls-remote --exit-code origin scheine-daten >/dev/null; then

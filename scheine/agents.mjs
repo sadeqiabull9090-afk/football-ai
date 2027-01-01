@@ -6,12 +6,15 @@ for(const al of[.02,.035,.06,.1,.18])for(const sh of[3,8,16])add('Form','Form-Be
 for(const lr of[.004,.007,.011,.016,.024])for(const sp of[.25,.5,.75])add('Heim','Heimspiel-Kenner',{lr,sp,cap:5});
 for(const lr of[.006,.01,.015,.022,.032])for(const cap of[4,7])add('Pause','Fitness-Wächter',{lr,cap});
 for(const lr of[.012,.022])for(const rs of[.98,.95,.9,.8,.7])add('Saison','Saison-Experte',{lr,rs,cap:5});
+// Anteil, mit dem ein Agent auf Torschüsse und Ecken schaut statt nur auf Tore
+const MIX=[0,.35,.6,.8];A.forEach((g,i)=>g.sx=MIX[i%MIX.length]);
 export const AGENTS=A,N=A.length;
+const raw=(sh,ot,co)=>.25*ot+.04*Math.max(0,sh-ot)+.015*Math.max(0,co);
 const clip=(x,a,b)=>x<a?a:x>b?b:x;
 export class Team100{
   constructor(){this.t=new Map();this.l=new Map();this.c=new Float64Array(N).fill(.0016);this.rest=new Float64Array(N)}
   team(id){let s=this.t.get(id);if(!s)this.t.set(id,s={n:0,last:0,a:new Float64Array(N),d:new Float64Array(N),x:new Float64Array(N),y:new Float64Array(N)});return s}
-  league(id){let s=this.l.get(id);if(!s)this.l.set(id,s={n:0,h:1.5,a:1.2});return s}
+  league(id){let s=this.l.get(id);if(!s)this.l.set(id,s={n:0,h:1.5,a:1.2,r:1,k:0});return s}
   // Abweichung jedes Agents vom Liga-Schnitt, als Logarithmus
   predict(m,uh,ua){
     const[t,l,hi,ai,,,,neu]=m,H=this.team(hi),G=this.team(ai),L=this.league(l),av=(L.h+L.a)/2;
@@ -26,17 +29,19 @@ export class Team100{
     return{bh,ba,n:Math.min(H.n,G.n),rd,H,G,L};
   }
   learn(m,uh,ua,p){
-    const[t,,,,hs,as]=m,{bh,ba,rd,H,G,L}=p,eh=Math.exp(bh),ea=Math.exp(ba),fh=1+6/(H.n+2),fa=1+6/(G.n+2),W=hs>as?1:hs<as?0:.5;
-    for(let i=0;i<N;i++){const g=A[i];
-      if(g.f==='Elo'){const d=H.a[i]-G.a[i],h=m[7]?0:60,e=1/(1+10**(-(d+h)/400)),k=g.K*(1+g.mg*Math.log(1+Math.max(0,Math.abs(hs-as)-1)))*(W-e);H.a[i]+=k*fh**.5;G.a[i]-=k*fa**.5;
+    const[t,,,,hs,as]=m,{bh,ba,rd,H,G,L}=p,eh=Math.exp(bh),ea=Math.exp(ba),fh=1+6/(H.n+2),fa=1+6/(G.n+2),W0=hs>as?1:hs<as?0:.5,S=m.length>8;
+    // Torchancen auf das Tor-Niveau der Liga umrechnen
+    let xh=0,xa=0;if(S){xh=raw(m[8],m[10],m[12]);xa=raw(m[9],m[11],m[13]);const q=Math.max(.004,1/(L.k+30));L.r+=q*((Math.min(hs,7)+Math.min(as,7)+1)/(xh+xa+1)-L.r);L.k++;xh*=L.r;xa*=L.r}
+    for(let i=0;i<N;i++){const g=A[i],s=S?g.sx:0,c=g.cap||6,yh=(1-s)*Math.min(hs,c)+s*xh,ya=(1-s)*Math.min(as,c)+s*xa;
+      if(g.f==='Elo'){const d=H.a[i]-G.a[i],h=m[7]?0:60,e=1/(1+10**(-(d+h)/400)),k=g.K*(1+g.mg*Math.log(1+Math.max(0,Math.abs(hs-as)-1)))*((1-s)*W0+s/(1+Math.exp(-1.1*(xh-xa)))-e);H.a[i]+=k*fh**.5;G.a[i]-=k*fa**.5;
         const gr=(Math.min(hs,6)-eh*Math.exp(uh[i])-Math.min(as,6)+ea*Math.exp(ua[i]))*d;this.c[i]=clip(this.c[i]+gr*2e-9,.0005,.005)}
-      else if(g.f==='Form'){const u=(s,k,v)=>{const q=Math.max(g.al,1/(s.n+1));s[k][i]+=q*(v-s[k][i])};
+      else if(g.f==='Form'){const u=(t,k,v)=>{const q=Math.max(g.al,1/(t.n+1));t[k][i]+=q*(v-t[k][i])};
         // Tore im Verhältnis zu dem, was gegen diesen Gegner normal ist
         const adj=(s,k)=>clip((s[k][i]*Math.min(s.n,1/g.al)+g.sh)/(Math.min(s.n,1/g.al)+g.sh),.4,2.5),hd=adj(G,'d'),ha=adj(G,'a'),ad=adj(H,'d'),aa=adj(H,'a');
-        u(H,'a',Math.min(hs,6)/eh/hd);u(H,'d',Math.min(as,6)/ea/ha);u(G,'a',Math.min(as,6)/ea/ad);u(G,'d',Math.min(hs,6)/eh/aa)}
+        u(H,'a',yh/eh/hd);u(H,'d',ya/ea/ha);u(G,'a',ya/ea/ad);u(G,'d',yh/eh/aa)}
       else{
         if(g.rs){if(t-H.last>64800){H.a[i]*=g.rs;H.d[i]*=g.rs}if(t-G.last>64800){G.a[i]*=g.rs;G.d[i]*=g.rs}}
-        const rh=clip(Math.min(hs,g.cap)-eh*Math.exp(uh[i]),-3,5)*g.lr,ra=clip(Math.min(as,g.cap)-ea*Math.exp(ua[i]),-3,5)*g.lr;
+        const rh=clip(yh-eh*Math.exp(uh[i]),-3,5)*g.lr,ra=clip(ya-ea*Math.exp(ua[i]),-3,5)*g.lr;
         H.a[i]+=rh*fh;G.d[i]+=rh*fa;G.a[i]+=ra*fa;H.d[i]+=ra*fh;
         if(g.sp){H.x[i]+=rh*g.sp;G.y[i]+=rh*g.sp;G.x[i]+=ra*g.sp;H.y[i]+=ra*g.sp;for(const s of[H,G]){s.x[i]*=.985;s.y[i]*=.985}}
         if(g.f==='Pause')this.rest[i]+=(rh-ra)/g.lr*rd*2e-4}
