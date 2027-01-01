@@ -35,14 +35,14 @@ nav button[aria-pressed=true]{background:var(--sky)}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}
 .u,.key{background:var(--soft);margin-top:12px}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
 /* Ergebnis und nächstes Tor */
-.nt{background:var(--sky);border-radius:16px;padding:14px 16px;margin-bottom:10px}.nt h4{margin:0 0 6px;font-size:18px}.nt .o i:nth-child(1){background:var(--ink)}.nt .o i:nth-child(2){background:var(--bg);opacity:.75}.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg b{display:block;font-size:26px}.sg span{font-size:15px}
+.nt{background:var(--sky);border-radius:16px;padding:14px 16px;margin-bottom:10px}.nt h4{margin:0 0 6px;font-size:18px}.nt .o i:nth-child(1){background:var(--ink)}.nt .o i:nth-child(2){background:var(--bg);opacity:.75}.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg b{display:block;font-size:26px}.sg span{font-size:15px}.nt small{display:block;font-size:14px;margin:4px 0}.nt div>b{font-size:20px}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
 <a class="u" href="agents.html" style="display:block;text-align:center;line-height:44px;text-decoration:none">Die 100 Agenten ansehen</a>
 <footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=11"></script>
+<script src="engine.js?v=12"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
@@ -141,7 +141,7 @@ function body(g){
     h+=`<div class="v"><span><b>${pc(m.h)}</b>Sieg ${esc(g.home)}</span>${f?`<span><b>${pc(m.d)}</b>Remis</span>`:''}<span><b>${pc(m.a)}</b>Sieg ${esc(g.away)}</span></div><div class="o"><i style="width:${m.h*100}%"></i><i style="width:${m.d*100}%"></i><i style="width:${m.a*100}%"></i></div>`;
     if(f){
       if(live&&!m.late){const x=m.next;h=`<div class="nt"><h4>Wer trifft als Nächstes?</h4><div class="v"><span><b>${pc(x.h)}</b>${esc(g.home)}</span><span><b>${pc(x.no)}</b>Kein Tor mehr</span><span><b>${pc(x.a)}</b>${esc(g.away)}</span></div><div class="o"><i style="width:${x.h*100}%"></i><i style="width:${x.no*100}%"></i><i style="width:${x.a*100}%"></i></div></div>`+h}
-      const t=E.scores(g,m);h=`<div class="nt"><h4>${live?'So geht es wohl aus':'Unser Ergebnis-Tipp: '+t[0][0]}</h4><div class="sg">${t.map(([s,p])=>`<span><b>${s}</b>${pc(p)}</span>`).join('')}</div></div>`.repeat(live?0:1)+h+(live?`<div class="nt"><h4>So geht es wohl aus</h4><div class="sg">${t.map(([s,p])=>`<span><b>${s}</b>${pc(p)}</span>`).join('')}</div></div>`:'');
+      const t=E.scores(g,m),W=E.winner(m),S=E.group(g,m);h=`<div class="nt"><h4>${W?`Sieger-Tipp: ${esc(W[0]==='h'?g.home:g.away)}, ${pc(W[1])}`:'Zu eng für einen Sieger-Tipp'}</h4><small>Zusammen ${pc(S[1])} Chance auf eins dieser Ergebnisse:</small><div><b>${S[0].join(', ')}</b></div><small>Am wahrscheinlichsten: ${t.map(([s,p])=>`${s} (${pc(p)})`).join(', ')}</small></div>`.repeat(live?0:1)+h+(live?`<div class="nt"><h4>So geht es wohl aus</h4><div class="sg">${t.map(([s,p])=>`<span><b>${s}</b>${pc(p)}</span>`).join('')}</div></div>`:'');
     }
     else if(live||m.known)h+=`<div class="e">Geschätzter Endstand: <b>${m.sc}</b><br>Punkte am Ende: etwa <b>${Math.round(m.total)}</b></div>`;
   }else h+=`<div class="e">${live?(g.period>2?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Die Spielminute fehlt gerade, deshalb gibt es keine Chancen.'):Date.now()-(seen[g.id]||0)<4e3||!seen[g.id]?'Wird geladen …':'Für dieses Spiel gibt es noch keine Quoten.'}</div>`;
@@ -186,11 +186,11 @@ function bilanz(){
   const W=Object.values(all()).filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=Object.values(all()).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
   const H=P.filter(p=>p.p>=E.TOP);
   if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Jedes Spiel mit Quoten wird vor dem Anpfiff getippt und nach dem Spiel von selbst geprüft.</p>'+(W?`<p class="t">${W} Spiele sind getippt und noch offen.</p>`:'');
-  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${(()=>{const X=Object.values(srv).filter(t=>t.e?.[2]!=null);return X.length?`<br>Genaues Ergebnis: ${X.filter(t=>t.e[2]).length} von ${X.length} richtig`:''})()}${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${(()=>{const X=Object.values(srv).filter(t=>t.e?.[2]!=null);const Y=Object.values(srv).filter(t=>t.w?.[2]!=null);return(Y.length?`<br>Sieger-Tipps: ${Y.filter(t=>t.w[2]).length} von ${Y.length} richtig`:'')+(X.length?`<br>Genaues Ergebnis: ${X.filter(t=>t.e[2]).length} von ${X.length} richtig`:'')})()}${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
 }
 function row(g){
-  const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null,m=!o&&g.sport==='soccer'&&(l||g.odds)?E.model(g):null,e=m&&!l?E.scores(g,m,1)[0]:null,N=m&&l&&!m.late?m.next:null;
-  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${l&&!o?`<span class="tip">${esc(g.league)}</span>`:''}${N?`<span class="tip">Nächstes Tor: <b>${esc(N.h>N.a?g.home:g.away)} ${pc(Math.max(N.h,N.a))}</b></span>`:''}${e?`<span class="tip">Ergebnis-Tipp: <b>${e[0]}</b> (${pc(e[1])})</span>`:''}${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
+  const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null,m=!o&&g.sport==='soccer'&&(l||g.odds)?E.model(g):null,e=m&&!l?E.scores(g,m,1)[0]:null,W=m&&!l?E.winner(m):null,N=m&&l&&!m.late?m.next:null;
+  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${l&&!o?`<span class="tip">${esc(g.league)}</span>`:''}${N?`<span class="tip">Nächstes Tor: <b>${esc(N.h>N.a?g.home:g.away)} ${pc(Math.max(N.h,N.a))}</b></span>`:''}${e?`<span class="tip">${W?`Sieger-Tipp: <b>${esc(W[0]==='h'?g.home:g.away)} ${pc(W[1])}</b>`:'Zu eng für einen Sieger-Tipp'}, Ergebnis ${e[0]} (${pc(e[1])})</span>`:''}${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
 }
 // Spiele mit sehr hoher Chance zuerst
 function rows(V){

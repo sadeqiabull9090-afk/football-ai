@@ -22,7 +22,7 @@ function tip(g){
   if(Date.now()>=g.start)return;
   const A=agents(g),own=!g.odds;if(own)g.odds=solo(A);
   const p=E.slips(g).map(x=>({c:x.c,x:x.text,p:+x.p.toFixed(3),...(A?{ja:A.ja[x.c]||0}:{})})),o=Object.fromEntries(Object.entries(g.odds).map(([k,v])=>[k,v==null?v:+v.toFixed(4)]));
-  if(p.length){const old=G[g.id],m=g.sport==='soccer'?E.model({...g,state:'pre'}):null,e=m?.l?E.scores(g,m,1)[0]:null;G[g.id]={v:2,t:g.start,s:g.sport,k:'ss',u:g.slug,h:g.hslug,n:g.home+' – '+g.away,l:g.league,o,p,...(e?{e:[e[0],+e[1].toFixed(3)]}:{}),...(own?{solo:1}:{}),...(old?.msg?{msg:1}:{})};note(own?'Tipp nur von Agents':'Tipp')}else{if(!G[g.id]?.msg)delete G[g.id];note('kein passender Tipp')}
+  if(p.length){const old=G[g.id],m=g.sport==='soccer'?E.model({...g,state:'pre'}):null,e=m?.l?E.scores(g,m,1)[0]:null,W=m?.l?E.winner(m):null,S=m?.l?E.group(g,m):null;G[g.id]={v:2,t:g.start,s:g.sport,k:'ss',u:g.slug,h:g.hslug,n:g.home+' – '+g.away,l:g.league,o,p,...(e?{e:[e[0],+e[1].toFixed(3)]}:{}),...(W?{w:[W[0],+W[1].toFixed(3)]}:{}),...(S?{gr:S[0]}:{}),...(own?{solo:1}:{}),...(old?.msg?{msg:1}:{})};note(own?'Tipp nur von Agents':'Tipp')}else{if(!G[g.id]?.msg)delete G[g.id];note('kein passender Tipp')}
 }
 // Zweite Quelle für Quoten. SportScore zeigt bei Teams, die sich öfter treffen, manchmal ein altes Spiel.
 const boards={},ET=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(t)).replace(/-/g,'');
@@ -64,14 +64,14 @@ await pool(Object.entries(G).filter(([,x])=>!x.r&&x.t<now-1.7*H&&x.t>now-72*H),a
   if(!(d&&E.detail(g,d)&&g.done)&&x.h){ // sonst in der Tagesliste nachsehen
     const j=await get('v1/fixtures/',{sport:name(x.s),date:utc(x.t),team:x.h,limit:20}),m=(j?.matches||[]).map(m=>E.ss(m,x.s)).find(m=>m?.id===id&&m.done);if(m)Object.assign(g,{done:true,hs:m.hs,as:m.as,period:m.period});
   }
-  if(g.done){x.r=g.hs+':'+g.as;if(x.e&&g.period<3)x.e[2]=+(x.e[0]===x.r);for(const y of x.p)y.ok=E.grade(y.c,g)}
+  if(g.done){x.r=g.hs+':'+g.as;if(g.period<3){if(x.e)x.e[2]=+(x.e[0]===x.r);if(x.w)x.w[2]=E.grade(x.w[0],g);if(x.gr)x.grok=+x.gr.includes(x.r)}for(const y of x.p)y.ok=E.grade(y.c,g)}
 });
 // 3. Tageslisten und Bilanz
 const by={};for(const x of Object.values(G))(by[day(x.t)]??=[]).push(x);
 for(const[d,a]of Object.entries(by)){
   if(Math.min(...a.map(x=>x.t))<now-4.5*24*H)continue; // alte Tage nicht mehr ändern
   a.sort((x,y)=>x.t-y.t);const P=a.flatMap(x=>x.p).filter(p=>p.ok!=null),F=a.filter(x=>x.p[0].ok!=null).map(x=>x.p[0]),top=P.filter(p=>p.p>=E.TOP),n=q=>q.filter(p=>p.ok).length;
-  days[d]={tipps:P.length,richtig:n(P),erwartet:+P.reduce((s,p)=>s+p.p,0).toFixed(1),erste:F.length,ersteRichtig:n(F),top:top.length,topRichtig:n(top),spiele:a.length,genau:a.filter(x=>x.e?.[2]===1).length,genauVon:a.filter(x=>x.e?.[2]!=null).length,offen:a.filter(x=>!x.r).length};
+  days[d]={tipps:P.length,richtig:n(P),erwartet:+P.reduce((s,p)=>s+p.p,0).toFixed(1),erste:F.length,ersteRichtig:n(F),top:top.length,topRichtig:n(top),spiele:a.length,genau:a.filter(x=>x.e?.[2]===1).length,sieger:a.filter(x=>x.w?.[2]===1).length,siegerVon:a.filter(x=>x.w?.[2]!=null).length,genauVon:a.filter(x=>x.e?.[2]!=null).length,offen:a.filter(x=>!x.r).length};
   const D=days[d];
   fs.writeFileSync(`${OUT}/tage/${d}.md`,`# Tipps ${d}\n\nRichtig: ${D.richtig} von ${D.tipps} (erwartet ${D.erwartet}). Bester Tipp je Spiel: ${D.ersteRichtig} von ${D.erste}. Top-Tipps ab 85 %: ${D.topRichtig} von ${D.top}. Spiele: ${D.spiele}, noch offen: ${D.offen}.\n\n`+a.map(x=>`- ${x.n} (${x.l}) ${x.r||'offen'}: `+x.p.map(p=>`${p.ok==null?(x.r?'zählt nicht':'offen'):p.ok?'RICHTIG':'FALSCH'} ${p.x} ${Math.round(p.p*100)} %`).join('; ')).join('\n')+'\n');
 }

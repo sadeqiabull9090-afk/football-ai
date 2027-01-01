@@ -11,3 +11,7 @@ test('Nächstes Tor und Endstand passen zum Spielstand',()=>{
   assert.ok(E.model(live(1,0,3600,{red:[1,0]})).next.h<x.h,'Rot senkt die Chance');
   for(const[s]of E.scores(live(1,0,3600),m)){const[a,b]=s.split(':').map(Number);assert.ok(a>=1&&b>=0)}
 });
+test('Sieger-Tipp und Ergebnis-Gruppe liegen bei mindestens 50 %',()=>{
+  for(const h of[.3,.45,.55,.75]){const g={...live(0,0,0),state:'pre',odds:{h,d:(1-h)*.45,a:(1-h)*.55,line:2.5,over:.5}},m=E.model(g),w=E.winner(m),[L,p]=E.group(g,m);
+    assert.equal(!!w,h>=.5);assert.ok(p>=.5&&L.length<12&&new Set(L).size===L.length)}
+});

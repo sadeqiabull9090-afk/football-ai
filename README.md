@@ -76,3 +76,5 @@ Tipps gibt es nur ab einer geschätzten Quote von 1,20 (`MINQ` in `scheine/engin
 
 - Vor dem Spiel zeigt die App die drei wahrscheinlichsten Endstände. An 4.143 Spielen war der erste in 13,3 % genau richtig, einer der drei in 35,4 %.
 - Im Spiel zeigt sie, wer als Nächstes trifft (Heim, Gast oder kein Tor mehr). An 314.991 Spielständen aus 34.999 Spielen: bei 70 bis 80 % angezeigter Chance traf das Team in 74,7 % als Nächstes, ab 80 % in 85,0 %.
+
+Über 50 % vor dem Anpfiff (Spiele aus 2026, die beim Training nicht dabei waren): Sieger-Tipps ab 50 % Chance waren mit den Agents in 9.651 von 15.001 Spielen richtig (64,3 %), mit Quoten in 1.325 von 1.997 (66,3 %, Juli 2025 bis Dezember 2026). Die Ergebnis-Gruppe (im Schnitt sechs Endstände) enthielt in 52,5 % (Agents) und 56,0 % (Quoten) das richtige Ergebnis. 3.000 statt 100 Agents änderten nichts (genaues Ergebnis jeweils 11,7 %; selbst ein perfektes Modell käme im Zufallsversuch auf 12,4 %).

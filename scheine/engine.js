@@ -114,6 +114,10 @@ function scores(g,m,n=3){
   const a=pois(m.l[0],9),b=pois(m.l[1],9),rho=m.rho,L=[];a.forEach((x,i)=>b.forEach((y,j)=>L.push([(g.hs+i)+':'+(g.as+j),x*y*(i>1||j>1?1:i&&j?1-rho:i?1+m.l[1]*rho:j?1+m.l[0]*rho:1-m.l[0]*m.l[1]*rho)])));
   return L.sort((x,y)=>y[1]-x[1]).slice(0,n);
 }
+// Sieger-Tipp nur, wenn ein Team mindestens 50 % hat
+function winner(m){const k=m.h>=m.a?'h':'a';return m[k]>=.5?[k,m[k]]:null}
+// So viele Endstände, dass zusammen mindestens 50 % Chance herauskommt
+function group(g,m){const L=[];let p=0;for(const x of scores(g,m,40)){L.push(x[0]);p+=x[1];if(p>=.5)break}return[L,p]}
 function model(g){
   const live=g.state==='in';
   if(g.sport==='soccer'){
@@ -161,6 +165,6 @@ function grade(c,g){
   const h=g.hs,a=g.as,t=h+a,x=+c.slice(1),R={h:h>a,a:a>h,'1x':h>=a,x2:a>=h,by:h&&a,bn:!(h&&a)};
   if(c in R)return R[c]?1:0;return t===x?null:(c[0]==='o'?t>x:t<x)?1:0;
 }
-return{TOP,MINQ,rest,next,scores,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
+return{TOP,MINQ,rest,next,scores,winner,group,same,ss,detail,market,parse,grade,fair,coreOdds,boardOdds,rates,grid,over,picks,slips,best,model};
 })();
 if(typeof module!=='undefined')module.exports=ScheineEngine;
