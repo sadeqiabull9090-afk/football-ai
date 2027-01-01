@@ -35,7 +35,7 @@ async function espn(g){
 // 1. Tippen
 T.tried??={};for(const k in T.tried)if(T.tried[k]<now-48*H)delete T.tried[k];
 const list=new Map();let lists=0;
-for(const s of['soccer','basketball'])for(const d of new Set([utc(now),utc(now+20*H)])){
+for(const s of['soccer'])for(const d of new Set([utc(now),utc(now+20*H)])){
   const j=await get('v1/fixtures/',{sport:name(s),status:'upcoming',date:d,limit:200});if(j)lists++;
   for(const m of j?.matches||[]){const g=E.ss(m,s);if(g&&g.state==='pre')list.set(g.id,g)}
 }

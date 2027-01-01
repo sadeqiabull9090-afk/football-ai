@@ -9,8 +9,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;overflow-x:clip}
 main{max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
-nav{display:grid;grid-template-columns:repeat(4,auto);gap:2px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}
-nav button{all:unset;box-sizing:border-box;text-align:center;min-height:44px;line-height:44px;border-radius:11px;font-weight:600;font-size:15px;padding:0 6px;cursor:pointer}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+nav button{all:unset;box-sizing:border-box;text-align:center;min-height:44px;line-height:44px;border-radius:11px;font-weight:600;font-size:17px;padding:0 6px;cursor:pointer}
 nav button[aria-pressed=true]{background:var(--sky)}
 :focus-visible{outline:3px solid var(--hot)!important}
 .t{color:var(--mute);font-size:15px}.live{color:var(--hot);font-weight:700}
@@ -22,34 +22,26 @@ nav button[aria-pressed=true]{background:var(--sky)}
 .x button,.key button,.u{font:inherit;font-size:16px;font-weight:600;color:inherit;background:color-mix(in srgb,var(--bg) 45%,transparent);border:0;border-radius:10px;min-height:44px;padding:0 13px;cursor:pointer}
 .x button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* Spiele */
-.g>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0}
+h2{font-size:20px;margin:22px 0 2px}
+.g>button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:14px 0}
 .g+.g{border-top:1px solid var(--soft)}
-.n{display:block;font-weight:600}.tip{display:block;font-size:15px;color:var(--mute);margin-top:2px}.s{font-weight:700;font-size:20px;text-align:right}.s span{display:block}
-.b{padding-bottom:18px}h3{font-size:18px;margin:18px 0 0}
-.v{display:flex;justify-content:space-between;gap:8px;font-size:15px}.v b{display:block;font-size:24px}.v span:nth-child(2):not(:last-child){text-align:center}.v span:last-child{text-align:right}
-.o{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:6px 0}.o i:nth-child(1){background:var(--sky)}.o i:nth-child(2){background:var(--mute);opacity:.5}.o i:nth-child(3){background:var(--hot)}
-.e{padding:8px 0;font-size:16px}
-.c{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
-.c b{font-size:18px;line-height:1.25}.p{font-size:30px;font-weight:700;grid-row:span 2}.c .t{grid-column:1}
-.a{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:2px 8px;font-size:15px;padding:10px 0 0;text-align:center}.a b:nth-child(3n){text-align:right}.a b:nth-child(3n+1){text-align:left}
-.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}
-.u,.key{background:var(--soft);margin-top:12px}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
-/* Ergebnis und nächstes Tor */
-.nt{background:var(--sky);border-radius:16px;padding:14px 16px;margin-bottom:10px}.nt h4{margin:0 0 6px;font-size:18px}.nt .o i:nth-child(1){background:var(--ink)}.nt .o i:nth-child(2){background:var(--bg);opacity:.75}.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg b{display:block;font-size:26px}.sg span{font-size:15px}.tz{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.tz strong{white-space:nowrap}.nt small{display:block;font-size:14px;margin:4px 0}.nt div>b{font-size:20px}
+.g b{font-size:19px;line-height:1.25}.g .p{font-size:24px;font-weight:700;grid-row:span 2}.g .t{grid-column:1}
+.f{background:var(--soft);border-radius:16px;padding:4px 16px;margin-bottom:16px}.f div{display:flex;justify-content:space-between;gap:14px;padding:11px 0}.f div+div{border-top:1px solid var(--bg)}.f strong{text-align:right}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .n{grid-column:1/-1}.r .w{font-weight:700}
+.u,.key{background:var(--soft);margin-top:12px;width:100%}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
-<a class="u" href="agents.html" style="display:block;text-align:center;line-height:44px;text-decoration:none">Die 100 Agenten ansehen</a>
-<footer><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
+<footer><a href="agents.html" style="color:inherit;line-height:44px;font-size:15px">Die 100 Agenten ansehen</a><br><span id="upd"></span>Geschätzte Chancen, kein Schein ist sicher.<br>Ab 18. Hilfe bei Spielsucht: 0800 1372700<br><a href="https://sportscore.com/" style="color:inherit">Powered by SportScore</a></footer>
 </main>
-<script src="engine.js?v=13"></script>
+<script src="engine.js?v=14"></script>
 <script>
 {
 const $=i=>document.getElementById(i),E=ScheineEngine;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('sa_'+k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('sa_'+k,JSON.stringify(v))}catch{}};
 const SS='https://sportscore.com/api/',SITE='https://site.api.espn.com/apis/site/v2/sports/';
-let games=new Map(),tab='live',open=null,first=true,failed=false,last=0,chosen=false,busy=false;
+let games=new Map(),tab='soccer',open=null,first=true,failed=false,last=0,busy=false,mehr=false,rechnen=false;
 let tips=get('tips',{}),stake=get('stake',5),kind=get('kind',1),typed={},tq={},cur=null,keyOpen=false,note='';
 
 /* ---------- Laden ---------- */
@@ -88,11 +80,11 @@ async function settle(){ // fertige Spiele für die Bilanz prüfen
 const order=(a,b)=>b.pop-a.pop||a.start-b.start;
 async function load(full){
   if(busy)return;busy=true;
-  const now=Date.now(),S=['soccer','basketball'],jobs=S.map(s=>list(s,{status:'live'}));
+  const now=Date.now(),S=['soccer'],jobs=S.map(s=>list(s,{status:'live'}));
   if(full)for(const s of S)for(const d of[utc(0),utc(1)])jobs.push(list(s,{status:'upcoming',date:d}));
   const r=await Promise.allSettled(jobs);failed=r.every(x=>x.status==='rejected');if(!failed)last=now;
   S.forEach((s,i)=>{if(r[i].status==='fulfilled')for(const g of games.values())if(g.sport===s&&g.state==='in'&&!r[i].value.has(g.id))games.delete(g.id)});
-  if(first){first=false;if(!chosen&&![...games.values()].some(g=>g.state==='in'))tab='soccer'}
+  first=false;
   busy=false;draw();
   const G=[...games.values()].sort(order);
   await pool([...G.filter(g=>g.state==='in').slice(0,60),...G.filter(g=>g.state==='pre'&&g.start>now).slice(0,50)],g=>details(g,g.state==='in'?(g.id===open||cur?.S.legs.some(l=>l.g.id===g.id)?25e3:3e5):18e5));
@@ -127,33 +119,19 @@ const real=l=>{const g=l.g||l,t=tq[g.id];return t&&Date.now()-t.t<(g.state==='in
 const other=l=>{const m=E.market(l.g,E.model(l.g)||{h:9,d:9,a:9});return m&&m.q[l.c]>1?m:null};
 function keyUI(){
   if(document.activeElement?.id==='k')return;
-  $('key').innerHTML=(note?`<p class="t">${esc(note)}</p>`:'')+(tab==='bilanz'?'':keyOpen?`<div class="key"><b>Echte Tipico-Quoten</b><br>1. <a href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener" style="color:inherit">Hier</a> „Starter“ (gratis) wählen und deine E-Mail eintragen.<br>2. Den Schlüssel aus der E-Mail hier einfügen. Fertig.<input id="k" type="password" autocomplete="off" aria-label="Schlüssel"><button data-s="1">Speichern</button></div>`:`<button class="u" data-o="1">${get('key','')?'Schlüssel ändern':'Echte Tipico-Quoten einschalten'}</button>`);
+  $('key').innerHTML=(note&&rechnen?`<p class="t">${esc(note)}</p>`:'')+(tab!=='soccer'||!rechnen?'':keyOpen?`<div class="key"><b>Echte Tipico-Quoten</b><br>1. <a href="https://the-odds-api.com/#get-access" target="_blank" rel="noopener" style="color:inherit">Hier</a> „Starter“ (gratis) wählen und deine E-Mail eintragen.<br>2. Den Schlüssel aus der E-Mail hier einfügen. Fertig.<input id="k" type="password" autocomplete="off" aria-label="Schlüssel"><button data-s="1">Speichern</button></div>`:`<button class="u" data-o="1">${get('key','')?'Schlüssel ändern':'Echte Tipico-Quoten einschalten'}</button>`);
 }
 
 /* ---------- Anzeige ---------- */
 const pc=p=>p<.01?'< 1 %':p>.99?'> 99 %':Math.round(p*100)+' %',z=n=>n.toFixed(2).replace('.',','),q=p=>z(Math.ceil(100/p-1e-9)/100),eur=n=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
-const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h:d.toLocaleDateString('de-DE',{weekday:'short'})+'<br>'+h};
-const votes=s=>{const n=srv[s.g.id]?.p.find(p=>p.c===s.c)?.ja;return n==null||!/^[ha]$/.test(s.c)?'':`<span class="t">${n} von 100 Agenten sehen das auch so</span>`};
-const card=s=>{const t=real(s);return`<div class="c"><b>${esc(s.text)}</b><span class="p">${pc(s.p)}</span><span class="t">${t?'Tipico-Quote '+z(t):(o=>o?esc(o.by)+' live '+z(o.q[s.c])+', fair ab '+q(s.p):esc(s.m)+', ab Quote '+q(s.p))(other(s))}</span>${votes(s)}</div>`};
+const when=t=>{const d=new Date(t),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?h+' Uhr':d.toLocaleDateString('de-DE',{weekday:'short'})+' '+h+' Uhr'};
+const fact=(n,v)=>`<div><span>${n}</span><strong>${v}</strong></div>`;
+// Ein Spiel aufgeklappt: nur das Wichtigste
 function body(g){
-  const live=g.state==='in',m=E.model(g),s=E.slips(g),f=g.sport==='soccer';let h='';
-  if(m){
-    h+=`<div class="v"><span><b>${pc(m.h)}</b>Sieg ${esc(g.home)}</span>${f?`<span><b>${pc(m.d)}</b>Remis</span>`:''}<span><b>${pc(m.a)}</b>Sieg ${esc(g.away)}</span></div><div class="o"><i style="width:${m.h*100}%"></i><i style="width:${m.d*100}%"></i><i style="width:${m.a*100}%"></i></div>`;
-    if(f){
-      if(live&&!m.late){const x=m.next;h=`<div class="nt"><h4>Wer trifft als Nächstes?</h4><div class="v"><span><b>${pc(x.h)}</b>${esc(g.home)}</span><span><b>${pc(x.no)}</b>Kein Tor mehr</span><span><b>${pc(x.a)}</b>${esc(g.away)}</span></div><div class="o"><i style="width:${x.h*100}%"></i><i style="width:${x.no*100}%"></i><i style="width:${x.a*100}%"></i></div></div>`+h}
-      const t=E.scores(g,m),W=E.winner(m),S=E.group(g,m);h=`<div class="nt"><h4>Ergebnis-Tipp</h4><div class="sg">${t.map(([s,p])=>`<span><b>${s}</b>${pc(p)}</span>`).join('')}</div><small>${W?`Wer gewinnt: <strong>${esc(W[0]==='h'?g.home:g.away)}, ${pc(W[1])}</strong>`:'Wer gewinnt: zu eng, kein Team hat 50 %'}</small><small>Zusammen ${pc(S[1])} Chance auf eins dieser Ergebnisse:</small><div><b>${S[0].join(', ')}</b></div></div>`.repeat(live?0:1)+h+(live?`<div class="nt"><h4>So geht es wohl aus</h4><div class="sg">${t.map(([s,p])=>`<span><b>${s}</b>${pc(p)}</span>`).join('')}</div></div>`:'');
-    }
-    else if(live||m.known)h+=`<div class="e">Geschätzter Endstand: <b>${m.sc}</b><br>Punkte am Ende: etwa <b>${Math.round(m.total)}</b></div>`;
-  }else h+=`<div class="e">${live?(g.period>2?'Verlängerung. Dafür rechnet die App keine Chancen aus.':'Die Spielminute fehlt gerade, deshalb gibt es keine Chancen.'):Date.now()-(seen[g.id]||0)<4e3||!seen[g.id]?'Wird geladen …':'Für dieses Spiel gibt es noch keine Quoten.'}</div>`;
-  const V=live&&all()[g.id];
-  if(V)h+=`<div class="e">Vor dem Spiel getippt:<br>${V.p.map(p=>`<b>${esc(p.x)}</b> ${pc(p.p)}`).join('<br>')}</div>`;
-  if(g.ev.length)h+=`<div class="e">${g.ev.map(x=>`${esc(x[0])} ${x[1]} ${esc(x[3]?g.away:g.home)}${x[2]?' ('+esc(x[2])+')':''}`).join('<br>')}</div>`;
-  if(live&&g.parts?.[0].length)h+=`<div class="e">${g.parts[0].map((x,i)=>`${i+1}. ${g.N===4?'Viertel':'Halbzeit'} <b>${esc(x)}:${esc(g.parts[1][i]??0)}</b>`).join('<br>')}</div>`;
-  if(m&&!g.odds&&!E.market(g,m))h+='<div class="t" style="margin-bottom:6px">Nur grob geschätzt, ohne Quoten</div>';
-  h+=s.length?s.map(card).join(''):m?.late?'<div class="t">Fast vorbei, dafür gibt es keinen Schein mehr.</div>':'';
-  if(oa(g)&&get('key',''))h+=`<button class="u" data-q="${oa(g)}">Tipico-Quoten holen</button>`;
-  if(live&&g.stats.length)h+=`<div class="a">${g.stats.map(x=>`<b>${esc(x[1])}</b><span class="t">${x[0]}</span><b>${esc(x[2])}</b>`).join('')}</div>`;
-  return`<div class="b">${h}</div>`;
+  const live=g.state==='in',m=E.model(g),s=E.slips(g)[0];
+  if(!m)return`<div class="f">${fact(live?(g.period>2?'Verlängerung, dafür gibt es keine Vorhersage':'Die Spielminute fehlt gerade'):Date.now()-(seen[g.id]||0)<4e3||!seen[g.id]?'Wird geladen …':'Noch keine Vorhersage','')}</div>`;
+  const S=E.scores(g,m),k=m.h>=m.a?'h':'a',N=live&&!m.late?m.next:null,t=s&&real(s);
+  return`<div class="f">${N?fact('Nächstes Tor',`${esc(N.h>N.a?g.home:g.away)}, ${pc(Math.max(N.h,N.a))}`):''}${fact(live?'Endstand':'Ergebnis',`${S[0][0]}, ${pc(S[0][1])}`)}${fact('Auch möglich',S.slice(1).map(x=>x[0]).join(' oder '))}${fact('Wer gewinnt',m.d>m[k]?`Unentschieden, ${pc(m.d)}`:`${esc(k==='h'?g.home:g.away)}, ${pc(m[k])}`)}${s?fact('Bester Tipp',`${esc(s.text)}, ${pc(s.p)}`)+fact(t?'Quote bei Tipico':'Nur nehmen ab Quote',t?z(t):z(E.MINQ)):''}</div>`;
 }
 function pay(){
   if(!cur||!$('pay'))return;
@@ -162,11 +140,12 @@ function pay(){
   $('say').textContent=!sure?'Trag die Quote von Tipico ein, dann stimmt der Betrag genau.':Q*cur.S.p>=1?'Gute Quote für diese Chance.':'Zu niedrig für diese Chance. Fair wäre ab '+q(cur.S.p)+'.';
   $('quote').placeholder=z(Q);
 }
+// Der eine beste Tipp, groß ganz oben
 function bestCard(gs){
   if(['quote','stake'].includes(document.activeElement?.id))return;
-  const S=E.best(gs,kind);cur=S?{S,id:S.legs.map(l=>l.g.id+l.c).join()}:null;
-  $('kombi').innerHTML=!gs.length?'':`<div class="k"><div class="h"><h2>Bester Schein</h2>${S?`<span class="pay">${pc(S.p)}</span>`:''}</div>${S?S.legs.map(l=>`<div class="l"><b>${esc(l.text)}</b><small>${esc(l.g.home)} – ${esc(l.g.away)}${l.g.state==='in'?`, ${l.g.hs}:${l.g.as}, ${esc(l.g.clock)}`:''}</small></div>`).join('')+(S.rough?'<small>Nur grob geschätzt</small>':''):'<div class="l">Dafür gibt es gerade keinen guten Schein.</div>'}
-  <div class="x">${[[1,'Einzel'],[3,'Kombi']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div>${S?`<div class="x">${[5,10,20].map(n=>`<button data-e="${n}" aria-pressed="${stake===n}">${n} €</button>`).join('')}<input id="stake" type="number" min="1" inputmode="decimal" aria-label="Einsatz in Euro" value="${stake}"></div><div class="h"><label for="quote">Quote bei Tipico</label><input id="quote" inputmode="decimal" autocomplete="off" value="${esc(typed[cur.id]??'')}"></div><div class="h"><span>Auszahlung</span><span class="pay" id="pay"></span></div><small id="say"></small>`:''}</div>`;
+  const S=E.best(gs,rechnen?kind:1);cur=S?{S,id:S.legs.map(l=>l.g.id+l.c).join()}:null;
+  $('kombi').innerHTML=!S?'':`<div class="k">${S.legs.map((l,i)=>`<div class="l"><small>${i?'':'Bester Tipp: '}${esc(l.g.home)} – ${esc(l.g.away)}, ${when(l.g.start)}</small><div class="h"><span class="pay">${esc(l.text)}</span>${S.legs.length>1?'':`<span class="pay">${pc(S.p)}</span>`}</div></div>`).join('')}${S.legs.length>1?`<div class="h"><span>Chance für alle zusammen</span><span class="pay">${pc(S.p)}</span></div>`:''}
+  ${rechnen?`<div class="x">${[[1,'Einzel'],[3,'Kombi']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${kind===k}">${n}</button>`).join('')}</div><div class="h"><label for="stake">Einsatz in Euro</label><input id="stake" type="number" min="1" inputmode="decimal" value="${stake}"></div><div class="h"><label for="quote">Quote bei Tipico</label><input id="quote" inputmode="decimal" autocomplete="off" value="${esc(typed[cur.id]??'')}"></div><div class="h"><span>Auszahlung</span><span class="pay" id="pay"></span></div><small id="say"></small>`:`<div class="x"><button data-c="1">Auszahlung ausrechnen</button></div>`}</div>`;
   pay();
 }
 // Tipps, die der Server rund um die Uhr abgibt und prüft
@@ -182,61 +161,51 @@ function solo(g){
   const r=E.grid(f[0].l2[0],f[0].l2[1],0,0,-.08);g.odds={h:r.h,d:r.d,a:r.a,line:2.5,over:E.over(r,2.5)};
 }
 const all=()=>({...tips,...srv});
-// Wie viele Tipps waren an den letzten Tagen richtig?
-function tage(){
-  const key=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'numeric'}),H=key(Date.now()),Y=key(Date.now()-864e5),T=new Map(),seen=new Set(),O=['Fußball, Tipps ab 75 %','Fußball, bester Tipp','Fußball, wer gewinnt','Fußball, genaues Ergebnis','Basketball, bester Tipp'];
-  for(const t of Object.values(srv).filter(t=>t.r).sort((a,b)=>b.t-a.t)){
-    const u=t.t+t.r+t.s;if(seen.has(u))continue;seen.add(u); // manche Spiele stehen doppelt in den Daten
-    const d=key(t.t),s=t.s==='soccer',p=t.p[0];if(!T.has(d))T.set(d,{});const x=T.get(d),z=(n,ok)=>{if(ok==null)return;const q=x[n]??=[0,0];q[1]++;q[0]+=ok?1:0};
-    if(p){z(s?O[1]:O[4],p.ok);if(s&&p.p>=E.TOP)z(O[0],p.ok)}if(t.w)z(O[2],t.w[2]);if(t.e)z(O[3],t.e[2])}
-  return[...T].slice(0,5).map(([d,x])=>`<div class="nt"><h4>${d===H?'Heute bisher':d===Y?'Gestern':esc(d)}</h4>${O.filter(n=>x[n]).map(n=>`<div class="tz"><span>${n}</span><strong>${x[n][0]} von ${x[n][1]} richtig</strong></div>`).join('')}</div>`).join('');
-}
+// Bilanz: eine Zeile pro Tag, die einzelnen Spiele erst auf Knopfdruck
 function bilanz(){
-  const W=Object.values(all()).filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=Object.values(all()).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
-  const H=P.filter(p=>p.p>=E.TOP);
-  if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Jedes Spiel mit Quoten wird vor dem Anpfiff getippt und nach dem Spiel von selbst geprüft.</p>'+(W?`<p class="t">${W} Spiele sind getippt und noch offen.</p>`:'');
-  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${(()=>{const X=Object.values(srv).filter(t=>t.e?.[2]!=null);const Y=Object.values(srv).filter(t=>t.w?.[2]!=null);return(Y.length?`<br>Wer gewinnt: ${Y.filter(t=>t.w[2]).length} von ${Y.length} richtig`:'')+(X.length?`<br>Genaues Ergebnis: ${X.filter(t=>t.e[2]).length} von ${X.length} richtig`:'')})()}${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+tage()+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+  const key=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'numeric'}),H=key(Date.now()),Y=key(Date.now()-864e5),T=new Map(),seen=new Set(),D=[],W=[0,0],X=[0,0],A=[0,0],add=(q,ok)=>{if(ok!=null){q[1]++;q[0]+=ok?1:0}};
+  for(const t of Object.values(all()).filter(t=>t.r&&t.s==='soccer'&&t.p[0]?.ok!=null).sort((a,b)=>b.t-a.t)){
+    const u=t.n+key(t.t);if(seen.has(u))continue;seen.add(u);D.push(t);
+    const d=key(t.t);if(!T.has(d))T.set(d,[0,0]);add(T.get(d),t.p[0].ok);add(A,t.p[0].ok);add(W,t.w?.[2]);add(X,t.e?.[2])}
+  if(!D.length)return'<p>Nach den ersten Spielen siehst du hier, wie viele Tipps richtig waren.</p>';
+  const v=q=>`${q[0]} von ${q[1]}`;
+  return`<div class="k"><div class="big">${v(A)}</div>Tipps waren richtig</div><div class="f">${[...T].slice(0,7).map(([d,q])=>fact(d===H?'Heute':d===Y?'Gestern':esc(d),v(q))).join('')}</div>${W[1]||X[1]?`<div class="f">${W[1]?fact('Wer gewinnt',v(W)):''}${X[1]?fact('Genaues Ergebnis',v(X)):''}</div>`:''}`
+    +(mehr?D.slice(0,60).map(t=>`<div class="r"><span class="t n">${esc(t.n)}, ${esc(t.r)}</span><span>${esc(t.p[0].x)}</span><span class="${t.p[0].ok?'w':'t'}">${t.p[0].ok?'✓ richtig':'✗ falsch'}</span></div>`).join(''):'')+`<button class="u" data-m="1">${mehr?'Spiele ausblenden':'Einzelne Spiele ansehen'}</button>`;
 }
+// Ein Spiel in der Liste: oben die Vorhersage, darunter klein das Spiel
+const info=g=>{const m=g.odds||g.state==='in'?E.model(g):null;if(!m)return null;
+  if(g.state!=='in'){const s=g.odds&&E.slips(g)[0];return s?[s.text,s.p]:null}
+  const e=m.l?E.scores(g,m,1)[0]:null;if(e&&e[1]>=.5)return['Endstand '+e[0],e[1],m.late];
+  return m.next&&!m.late?['Nächstes Tor: '+(m.next.h>m.next.a?g.home:g.away),Math.max(m.next.h,m.next.a)]:null};
 function row(g){
-  const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null,m=!o&&g.sport==='soccer'&&(l||g.odds)?E.model(g):null,e=m&&!l?E.scores(g,m,1)[0]:null,W=m&&!l?E.winner(m):null,N=m&&l&&!m.late?m.next:null;
-  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><span class="${l?'live':'t'}">${l?esc(g.clock):when(g.start)}</span><span><span class="n">${esc(g.home)}</span><span class="n">${esc(g.away)}</span>${l&&!o?`<span class="tip">${esc(g.league)}</span>`:''}${m&&l?(([s,p])=>`<span class="tip">Endstand: <b>${s} ${pc(p)}</b></span>`)(E.scores(g,m,1)[0]):''}${N?`<span class="tip">Nächstes Tor: <b>${esc(N.h>N.a?g.home:g.away)} ${pc(Math.max(N.h,N.a))}</b></span>`:''}${e?`<span class="tip">Ergebnis-Tipp: <b>${e[0]}</b> (${pc(e[1])})<br>${W?`Wer gewinnt: <b>${esc(W[0]==='h'?g.home:g.away)} ${pc(W[1])}</b>`:'Wer gewinnt: zu eng'}</span>`:''}${t?`<span class="tip">${esc(t.text)}</span>`:''}</span><span class="s">${l?`<span>${g.hs}</span><span>${g.as}</span>`:t?pc(t.p):''}</span></button>${o?body(g):''}</div>`;
-}
-// Spiele mit sehr hoher Chance zuerst
-function rows(V){
-  if(tab==='live'){
-    // Endstand mit mindestens 50 % Chance: das gibt es erst spät im Spiel
-    const z=g=>{const m=g.sport==='soccer'&&g.state==='in'&&g.odds?E.model(g):null;return m?.l?E.scores(g,m,1)[0][1]:0},Z=V.filter(g=>z(g)>=.5).sort((a,b)=>z(b)-z(a)).slice(0,8);V=V.filter(g=>!Z.includes(g));
-    const n=g=>{const m=g.sport==='soccer'&&g.state==='in'&&g.odds?E.model(g):null;return m?.next&&!m.late?Math.max(m.next.h,m.next.a):0},T=V.filter(g=>n(g)>=.6).sort((a,b)=>n(b)-n(a)).slice(0,8),R=V.filter(g=>!T.includes(g));
-    return(Z.length?'<h3>Endstand: mindestens 50 % Chance</h3>'+Z.map(row).join(''):'')+(T.length?'<h3>Nächstes Tor: die höchsten Chancen</h3>'+T.map(row).join('')+(R.length?'<h3>Weitere Spiele</h3>':''):Z.length&&R.length?'<h3>Weitere Spiele</h3>':'')+R.map(row).join('')}
-  const T=V.filter(g=>g.state==='pre'&&g.odds&&E.slips(g)[0]?.p>=E.TOP).sort((a,b)=>E.slips(b)[0].p-E.slips(a)[0].p),R=V.filter(g=>!T.includes(g));
-  return(T.length?`<h3>Top-Tipps ab ${E.TOP*100} %</h3>`+T.map(row).join('')+(R.length?'<h3>Weitere Spiele</h3>':''):'')+R.map(row).join('');
+  const o=open===g.id,l=g.state==='in',i=info(g);
+  return`<div class="g"><button data-g="${esc(g.id)}" aria-expanded="${o}"><b>${i?esc(i[0]):'Noch keine Vorhersage'}</b><span class="p">${i?pc(i[1]):''}</span><span class="t">${l?`<span class="live">${esc(g.clock)}</span> `:''}${esc(g.home)} ${l?g.hs+':'+g.as:'–'} ${esc(g.away)}${l?'':', '+when(g.start)}</span></button>${o?body(g):''}</div>`;
 }
 function draw(){
-  $('nav').innerHTML=[['live','Live'],['soccer','Fußball'],['basketball','Basketball'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
+  $('nav').innerHTML=[['soccer','Tipps'],['live','Live'],['bilanz','Bilanz']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${k===tab}">${n}</button>`).join('');
   $('upd').textContent=last?'Stand '+new Date(last).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr. ':'';
   keyUI();
-  if(tab==='bilanz'){server();$('kombi').innerHTML='';cur=null;$('list').innerHTML=bilanz();return}
-  const now=Date.now(),A=[...games.values()].filter(g=>g.state==='in'||(g.state==='pre'&&g.start>now-9e5)).sort((a,b)=>a.start-b.start);
-  let V=A.filter(g=>g.state==='in').sort(order);
-  if(tab!=='live'){const P=A.filter(g=>g.sport===tab&&g.state==='pre').sort(order).slice(0,60);V=[...V.filter(g=>g.sport===tab&&g.pop),...P.sort((a,b)=>a.start-b.start)]}
-  const none=tab==='live'&&!V.length;
-  if(none)V.push(...A.filter(g=>g.state==='pre'&&g.start>now).sort(order).slice(0,8));
-  bestCard(tab==='live'?V:V.filter(g=>g.state==='pre'&&g.start>now));
-  $('list').innerHTML=(none&&V.length?'<p class="t">Gerade läuft kein Spiel. Als Nächstes:</p>':'')+rows(V)||`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':tab==='live'?'Gerade läuft kein Spiel.':'Heute und morgen keine Spiele.'}</p>`;
+  if(tab!=='soccer'){$('kombi').innerHTML='';cur=null}
+  if(tab==='bilanz'){server();$('list').innerHTML=bilanz();return}
+  const now=Date.now(),live=tab==='live',V=[...games.values()].filter(g=>g.sport==='soccer'&&(live?g.state==='in':g.state==='pre'&&g.start>now));
+  if(!live)bestCard(V);
+  // Die besten fünf zuerst, alle anderen erst auf Knopfdruck
+  const P=new Map(V.map(g=>{const i=info(g);return[g,i?i[2]?.01:i[1]:0]})) /* fast vorbei: nach unten */,S=V.sort((a,b)=>P.get(b)-P.get(a)||a.start-b.start),top=cur?.S.legs.map(l=>l.g.id)||[],L=S.filter(g=>!top.includes(g.id)),Z=mehr?L:L.filter((g,i)=>i<5&&P.get(g)||g.id===open);
+  $('list').innerHTML=Z.length?`<h2>${live?'Jetzt im Spiel':mehr?'Alle Spiele':'Weitere gute Tipps'}</h2>`+Z.map(row).join('')+(L.length>Z.length||mehr?`<button class="u" data-m="1">${mehr?'Weniger anzeigen':`Alle ${L.length} Spiele anzeigen`}</button>`:''):`<p class="t">${first?'Spiele werden geladen …':failed?'Keine Verbindung. Die App versucht es gleich noch mal.':live&&!L.length?'Gerade läuft kein Spiel.':cur?'':L.length?'Gerade gibt es noch keine Vorhersagen.':'Heute und morgen keine Spiele.'}</p>`;
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='quote'&&cur){typed[cur.id]=e.target.value;pay()}
-  if(e.target.id==='stake'){stake=Math.max(1,+e.target.value||1);put('stake',stake);pay();document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.e===stake))}
+  if(e.target.id==='stake'){stake=Math.max(1,+e.target.value||1);put('stake',stake);pay()}
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.s){const v=$('k').value.trim();if(v){put('key',v);keyOpen=false;note='';for(const k in asked)delete asked[k];cur?.S.legs.forEach(l=>auto(l.g))}}
   document.activeElement?.blur?.();
-  if(d.q)return void quotes(d.q);
   if(d.k){kind=+d.k;put('kind',kind)}
-  if(d.e){stake=+d.e;put('stake',stake)}
+  if(d.m)mehr=!mehr;
+  if(d.c)rechnen=true;
   if(d.o)keyOpen=true;
-  if(d.t){tab=d.t;chosen=true;open=null;note=''}
+  if(d.t){tab=d.t;open=null;note='';mehr=false;rechnen=false}
   if(d.g){open=open===d.g?null:d.g;const g=games.get(open);if(g){details(g,25e3).then(draw);auto(g)}}
   draw();
 });

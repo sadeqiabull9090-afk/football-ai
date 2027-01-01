@@ -83,3 +83,7 @@ Tipps gibt es nur ab einer geschätzten Quote von 1,20 (`MINQ` in `scheine/engin
 ## Zweiter Chef: Entscheidungsbäume
 
 `scheine/baeume.py` (LightGBM) lernt aus allen Spielen seit 2017 mit Merkmalen aus `scheine/merkmale.mjs` und prüft die Meinung der 100 Agents nach. Drei Lernarten werden gemischt, dazu kommt ein eigenes Modell für Über 2,5 Tore. Auf 17.527 neuen Spielen: Wer gewinnt, ab 70 % Chance 1.966 von 2.435 richtig (80,7 %; nur Agents 1.832 von 2.278 = 80,4 %), ab 80 % 843 von 966 (87,3 %; nur Agents 810 von 933 = 86,8 %). Das wirkt bei Spielen ohne Quoten. Zu den Quoten dazugemischt war der Gewinn an 4.143 Spielen nicht sicher (Fehlermaß 0,0007 besser, Streuung 0,0006), deshalb zählen dort weiter nur die Quoten. Beim genauen Ergebnis vor dem Anpfiff brachte ein eigenes Training nur 12,0 statt 11,7 % und ist deshalb nicht eingebaut.
+
+Aufstellungen im Test (13.716 Spiele seit Juli 2025): Wie viele Stammspieler fehlen, machte die Vorhersage ohne Quoten nur minimal besser (Fehlermaß 1,0181 statt 1,0196 an 6.294 Spielen). Zu den Quoten dazugenommen wurde sie schlechter. Deshalb nicht eingebaut.
+
+Die App zeigt und tippt nur noch Fußball.
