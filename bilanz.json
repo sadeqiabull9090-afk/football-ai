@@ -30,11 +30,11 @@
   "offen": 0
  },
  "2027-01-01": {
-  "tipps": 29,
-  "richtig": 23,
-  "erwartet": 20.1,
-  "erste": 25,
-  "ersteRichtig": 20,
+  "tipps": 31,
+  "richtig": 25,
+  "erwartet": 21.2,
+  "erste": 27,
+  "ersteRichtig": 22,
   "top": 9,
   "topRichtig": 9,
   "spiele": 90,
@@ -42,7 +42,7 @@
   "sieger": 0,
   "siegerVon": 0,
   "genauVon": 0,
-  "offen": 65
+  "offen": 63
  },
  "2027-01-02": {
   "tipps": 0,
@@ -52,11 +52,11 @@
   "ersteRichtig": 0,
   "top": 0,
   "topRichtig": 0,
-  "spiele": 1,
+  "spiele": 2,
   "genau": 0,
   "sieger": 0,
   "siegerVon": 0,
   "genauVon": 0,
-  "offen": 1
+  "offen": 2
  }
 }
