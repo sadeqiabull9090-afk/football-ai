@@ -29,7 +29,7 @@ const GR=new Map(),vote=(a,b)=>{const k=Math.round(a*40)*1e3+Math.round(b*40);le
 const out=(h,a)=>h>a?'h':h<a?'a':'d';
 for(const m of M){const p=T.predict(m,uh,ua);
   if(m[0]>=min)X.push([m[0],feat(uh,p.n,1),p.bh,m[4],feat(ua,p.n,0),p.ba,m[5],p.n,Z.length]);
-  if(m[0]>=seit)Z.push([m[0],m[4]>m[5]?0:m[4]<m[5]?2:1,+(m[0]>=test),...MK.zeile(m,p,uh,ua)]);
+  if(m[0]>=seit)Z.push([m[0],m[4]>m[5]?0:m[4]<m[5]?2:1,+(m[0]>=test),m[4]+m[5],m[1],...MK.zeile(m,p,uh,ua)]);
   if(m[0]>=test&&p.n>=10){const r=out(m[4],m[5]),z=m[0]>=(now-30*DAY)/6e4;n++;n30+=z;for(let i=0;i<N;i++)if(vote(Math.exp(p.bh+uh[i]),Math.exp(p.ba+ua[i]))===r){ok[i]++;if(z)ok30[i]++}}
   T.learn(m,uh,ua,p);MK.merken(m)}
 
@@ -49,7 +49,7 @@ const w=chef(X);
 const spiele=[];for(let d=-1;d<4;d++)for(const e of await board(now+d*DAY)||[]){const x=sides(e);if(!x||x.c.status?.type?.state!=='pre'||Date.parse(e.date)<now||/POSTPONED|CANCEL/.test(x.c.status.type.name))continue;
   const m=[Date.parse(e.date)/6e4,x.l,+x.H.team.id,+x.A.team.id,0,0,0,x.c.neutralSite?1:0];if(!T.t.has(m[2])||!T.t.has(m[3]))continue;
   const p=T.predict(m,uh,ua);if(p.n<10)continue;
-  const lh=lam(w,feat(uh,p.n,1),p.bh),la=lam(w,feat(ua,p.n,0),p.ba),ja={},z=Z.push([m[0],-1,0,...MK.zeile(m,p,uh,ua)])-1;let st='';
+  const lh=lam(w,feat(uh,p.n,1),p.bh),la=lam(w,feat(ua,p.n,0),p.ba),ja={},z=Z.push([m[0],-1,0,0,m[1],...MK.zeile(m,p,uh,ua)])-1;let st='';
   for(let i=0;i<N;i++){const a=Math.exp(p.bh+uh[i]),b=Math.exp(p.ba+ua[i]),g=codes(E.grid(a,b,0,0,-.08));st+=vote(a,b);for(const k in g)if(g[k]>.5)ja[k]=(ja[k]||0)+1}
   spiele.push({t:Date.parse(e.date),h:x.H.team.displayName,a:x.A.team.displayName,hk:x.H.team.shortDisplayName||x.H.team.displayName,ak:x.A.team.shortDisplayName||x.A.team.displayName,l:x.c.altGameNote?.split(',')[0]||(e.season?.slug||'').replace(/^\d{4}(-\d+)?-/,'').replace(/-/g,' '),n:p.n,l2:[lh,la],z,st,ja})}
 
@@ -57,12 +57,12 @@ const spiele=[];for(let d=-1;d<4;d++)for(const e of await board(now+d*DAY)||[]){
 let B=null;const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'baeume-'));
 try{const W=Z[0].length,F=new Float64Array(Z.length*W);Z.forEach((z,i)=>F.set(z,i*W));fs.writeFileSync(`${tmp}/zeilen.bin`,F);
   execFileSync('python3',[new URL('./baeume.py',import.meta.url).pathname,tmp,String(W)],{stdio:['ignore','ignore','inherit'],timeout:9e5});
-  const b=fs.readFileSync(`${tmp}/p.bin`);B=new Float64Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));if(B.length!==Z.length*3)throw Error('falsche Länge')}
+  const b=fs.readFileSync(`${tmp}/p.bin`);B=new Float64Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));if(B.length!==Z.length*4)throw Error('falsche Länge')}
 catch(e){B=null;console.log('Ohne Entscheidungsbäume:',String(e.message).slice(0,200))}
 fs.rmSync(tmp,{recursive:true,force:true});
 // Beide Chefs zusammen (Gewichte aus dem zweiten Halbjahr 2025), danach passende Tor-Erwartungen
-function beide(l,z){const g=E.grid(l[0],l[1],0,0,-.08),b=B&&[B[z*3],B[z*3+1],B[z*3+2]];if(!b||!b.every(v=>v>0))return l;
-  const q=[g.h,g.d,g.a].map((v,i)=>v**.37*b[i]**.66),s=q[0]+q[1]+q[2];return E.rates({h:q[0]/s,d:q[1]/s,a:q[2]/s,line:2.5,over:E.over(g,2.5)})}
+function beide(l,z){const g=E.grid(l[0],l[1],0,0,-.08),b=B&&[...B.slice(z*4,z*4+4)];if(!b||!b.every(v=>v>0))return l;
+  const q=[g.h,g.d,g.a].map((v,i)=>v**.35*b[i]**.67),s=q[0]+q[1]+q[2];return E.rates({h:q[0]/s,d:q[1]/s,a:q[2]/s,line:2.5,over:(E.over(g,2.5)+b[3])/2})}
 // Ehrliche Prüfung: Beide lernen nur bis vor 180 Tagen und tippen dann Spiele, die sie nie gesehen haben
 const wt=chef(X.filter(r=>r[0]<test)),stufen={},sieger={},alt={};let cn=0,cok=0;
 for(const r of X)if(r[0]>=test&&r[7]>=10){const g0=[lam(wt,r[1],r[2]),lam(wt,r[4],r[5])],g=E.grid(...beide(g0,r[8]),0,0,-.08),z={done:true,sport:'soccer',period:2,hs:r[3],as:r[6]};cn++;cok+=(g.h>=g.d&&g.h>=g.a?'h':g.a>=g.d?'a':'d')===out(r[3],r[6]);

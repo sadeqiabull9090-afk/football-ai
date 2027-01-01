@@ -35,7 +35,7 @@ nav button[aria-pressed=true]{background:var(--sky)}
 .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:12px 0;border-top:1px solid var(--soft)}.r .w{font-weight:700}.r .f{color:var(--mute)}.r .t{grid-column:1/-1}
 .u,.key{background:var(--soft);margin-top:12px}.key{border-radius:14px;padding:14px}.key input{width:100%;margin:8px 0}
 /* Ergebnis und nächstes Tor */
-.nt{background:var(--sky);border-radius:16px;padding:14px 16px;margin-bottom:10px}.nt h4{margin:0 0 6px;font-size:18px}.nt .o i:nth-child(1){background:var(--ink)}.nt .o i:nth-child(2){background:var(--bg);opacity:.75}.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg b{display:block;font-size:26px}.sg span{font-size:15px}.nt small{display:block;font-size:14px;margin:4px 0}.nt div>b{font-size:20px}
+.nt{background:var(--sky);border-radius:16px;padding:14px 16px;margin-bottom:10px}.nt h4{margin:0 0 6px;font-size:18px}.nt .o i:nth-child(1){background:var(--ink)}.nt .o i:nth-child(2){background:var(--bg);opacity:.75}.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg b{display:block;font-size:26px}.sg span{font-size:15px}.tz{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.tz strong{white-space:nowrap}.nt small{display:block;font-size:14px;margin:4px 0}.nt div>b{font-size:20px}
 footer{color:var(--mute);font-size:13px;margin-top:20px;text-align:center}
 </style></head><body><main>
 <nav id="nav"></nav><div id="kombi"></div><div id="list"></div><div id="key"></div>
@@ -182,11 +182,20 @@ function solo(g){
   const r=E.grid(f[0].l2[0],f[0].l2[1],0,0,-.08);g.odds={h:r.h,d:r.d,a:r.a,line:2.5,over:E.over(r,2.5)};
 }
 const all=()=>({...tips,...srv});
+// Wie viele Tipps waren an den letzten Tagen richtig?
+function tage(){
+  const key=t=>new Date(t).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'long',day:'numeric',month:'numeric'}),H=key(Date.now()),Y=key(Date.now()-864e5),T=new Map(),seen=new Set(),O=['Fußball, Tipps ab 75 %','Fußball, bester Tipp','Fußball, wer gewinnt','Fußball, genaues Ergebnis','Basketball, bester Tipp'];
+  for(const t of Object.values(srv).filter(t=>t.r).sort((a,b)=>b.t-a.t)){
+    const u=t.t+t.r+t.s;if(seen.has(u))continue;seen.add(u); // manche Spiele stehen doppelt in den Daten
+    const d=key(t.t),s=t.s==='soccer',p=t.p[0];if(!T.has(d))T.set(d,{});const x=T.get(d),z=(n,ok)=>{if(ok==null)return;const q=x[n]??=[0,0];q[1]++;q[0]+=ok?1:0};
+    if(p){z(s?O[1]:O[4],p.ok);if(s&&p.p>=E.TOP)z(O[0],p.ok)}if(t.w)z(O[2],t.w[2]);if(t.e)z(O[3],t.e[2])}
+  return[...T].slice(0,5).map(([d,x])=>`<div class="nt"><h4>${d===H?'Heute bisher':d===Y?'Gestern':esc(d)}</h4>${O.filter(n=>x[n]).map(n=>`<div class="tz"><span>${n}</span><strong>${x[n][0]} von ${x[n][1]} richtig</strong></div>`).join('')}</div>`).join('');
+}
 function bilanz(){
   const W=Object.values(all()).filter(t=>!t.r&&t.t>Date.now()-864e5).length,D=Object.values(all()).filter(t=>t.r).sort((a,b)=>b.t-a.t),P=D.flatMap(t=>t.p).filter(p=>p.ok!=null),w=P.filter(p=>p.ok).length,e=P.reduce((s,p)=>s+p.p,0);
   const H=P.filter(p=>p.p>=E.TOP);
   if(!P.length)return'<p>Hier siehst du, welche Tipps richtig waren.</p><p class="t">Jedes Spiel mit Quoten wird vor dem Anpfiff getippt und nach dem Spiel von selbst geprüft.</p>'+(W?`<p class="t">${W} Spiele sind getippt und noch offen.</p>`:'');
-  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${(()=>{const X=Object.values(srv).filter(t=>t.e?.[2]!=null);const Y=Object.values(srv).filter(t=>t.w?.[2]!=null);return(Y.length?`<br>Wer gewinnt: ${Y.filter(t=>t.w[2]).length} von ${Y.length} richtig`:'')+(X.length?`<br>Genaues Ergebnis: ${X.filter(t=>t.e[2]).length} von ${X.length} richtig`:'')})()}${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
+  return`<div class="k"><div class="big">${w} von ${P.length}</div>Tipps richtig. Erwartet waren etwa ${Math.round(e)}.${(()=>{const X=Object.values(srv).filter(t=>t.e?.[2]!=null);const Y=Object.values(srv).filter(t=>t.w?.[2]!=null);return(Y.length?`<br>Wer gewinnt: ${Y.filter(t=>t.w[2]).length} von ${Y.length} richtig`:'')+(X.length?`<br>Genaues Ergebnis: ${X.filter(t=>t.e[2]).length} von ${X.length} richtig`:'')})()}${H.length?`<br><b>Top-Tipps: ${H.filter(p=>p.ok).length} von ${H.length} richtig</b>`:''}${W?`<small>${W} Spiele sind noch offen.</small>`:''}</div>`+tage()+D.slice(0,150).map(t=>`<div class="r"><span class="t">${esc(t.n)}, ${esc(t.r)}</span>${t.p.map(p=>`<span>${esc(p.x)}</span><span class="${p.ok?'w':'f'}">${p.ok==null?'zählt nicht':p.ok?'✓ richtig':'✗ falsch'}</span>`).join('')}</div>`).join('');
 }
 function row(g){
   const o=open===g.id,l=g.state==='in',t=!o&&!l&&g.odds?E.slips(g)[0]:null,m=!o&&g.sport==='soccer'&&(l||g.odds)?E.model(g):null,e=m&&!l?E.scores(g,m,1)[0]:null,W=m&&!l?E.winner(m):null,N=m&&l&&!m.late?m.next:null;
