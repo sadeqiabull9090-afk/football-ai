@@ -5,8 +5,8 @@
   "erwartet": 25.6,
   "erste": 37,
   "ersteRichtig": 26,
-  "top": 2,
-  "topRichtig": 2,
+  "top": 13,
+  "topRichtig": 12,
   "spiele": 37,
   "offen": 0
  },
@@ -16,21 +16,21 @@
   "erwartet": 71.2,
   "erste": 94,
   "ersteRichtig": 62,
-  "top": 8,
-  "topRichtig": 7,
+  "top": 33,
+  "topRichtig": 27,
   "spiele": 94,
   "offen": 0
  },
  "2027-01-01": {
-  "tipps": 22,
-  "richtig": 18,
-  "erwartet": 15.3,
-  "erste": 20,
-  "ersteRichtig": 16,
-  "top": 2,
-  "topRichtig": 2,
+  "tipps": 25,
+  "richtig": 20,
+  "erwartet": 17.5,
+  "erste": 23,
+  "ersteRichtig": 18,
+  "top": 8,
+  "topRichtig": 8,
   "spiele": 90,
-  "offen": 70
+  "offen": 67
  },
  "2027-01-02": {
   "tipps": 0,
