@@ -45,19 +45,19 @@
   "offen": 3
  },
  "2027-01-02": {
-  "tipps": 2,
-  "richtig": 1,
-  "erwartet": 1.3,
-  "erste": 1,
-  "ersteRichtig": 1,
+  "tipps": 4,
+  "richtig": 3,
+  "erwartet": 2.6,
+  "erste": 2,
+  "ersteRichtig": 2,
   "top": 0,
   "topRichtig": 0,
-  "spiele": 30,
+  "spiele": 41,
   "genau": 0,
   "sieger": 0,
   "siegerVon": 1,
-  "genauVon": 1,
-  "offen": 29
+  "genauVon": 2,
+  "offen": 39
  },
  "2027-01-03": {
   "tipps": 0,
